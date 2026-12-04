@@ -25,6 +25,22 @@ export function buildTelegramUrl(raw?: string): string | null {
 }
 
 /**
+ * Normalizes an Upwork profile link. Accepts a full `https://www.upwork.com/...`
+ * URL, or a bare profile path/handle which is prefixed with the Upwork domain.
+ */
+export function buildUpworkUrl(raw?: string): string | null {
+  const val = raw?.trim();
+  if (!val) return null;
+  if (/^https?:\/\//i.test(val)) return val;
+  const cleanPath = val
+    .replace(/^\/+/, "")
+    .replace(/^(www\.)?upwork\.com\//i, "")
+    .trim();
+  if (!cleanPath) return null;
+  return `https://www.upwork.com/${cleanPath}`;
+}
+
+/**
  * Resolves enabled social & messaging channels strictly honoring Admin Panel On/Off toggles.
  */
 export function resolveActiveSocials(site: SiteSettings) {
@@ -35,11 +51,13 @@ export function resolveActiveSocials(site: SiteSettings) {
     site.showWhatsapp !== false ? buildWhatsAppUrl(site.whatsapp) : null;
   const telegramUrl =
     site.showTelegram !== false ? buildTelegramUrl(site.telegram) : null;
+  const upworkUrl = site.showUpwork !== false ? buildUpworkUrl(site.upwork) : null;
 
   return {
     githubUrl,
     linkedinUrl,
     whatsappUrl,
     telegramUrl,
+    upworkUrl,
   };
 }

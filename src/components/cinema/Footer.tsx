@@ -7,6 +7,7 @@ import { siteConfig } from "@/data/site";
 import { useCms } from "@/components/cms/CmsProvider";
 import { MagneticButton } from "@/components/ui/MagneticButton";
 import { BrandAvatar } from "@/components/ui/BrandAvatar";
+import { UpworkIcon } from "@/components/ui/UpworkIcon";
 import { resolveActiveSocials } from "@/lib/social-links";
 
 /**
@@ -19,7 +20,7 @@ export function Footer() {
   const [copied, setCopied] = useState(false);
 
   const activeServices = services.filter((s) => s.active).slice(0, 4);
-  const { githubUrl, linkedinUrl, whatsappUrl, telegramUrl } = resolveActiveSocials(site);
+  const { githubUrl, linkedinUrl, whatsappUrl, telegramUrl, upworkUrl } = resolveActiveSocials(site);
 
   const copyEmail = () => {
     navigator.clipboard?.writeText(site.email);
@@ -174,6 +175,19 @@ export function Footer() {
                         className="inline-flex items-center gap-1 text-[var(--ink-obsidian)] hover:text-[var(--teal-deep)] transition-colors"
                       >
                         LinkedIn <ArrowUpRight className="h-3.5 w-3.5" />
+                      </a>
+                    </li>
+                  )}
+                  {upworkUrl && (
+                    <li>
+                      <a
+                        href={upworkUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 text-[var(--ink-obsidian)] hover:text-[#14A800] transition-colors"
+                      >
+                        <UpworkIcon className="h-3.5 w-3.5 text-[#14A800]" /> Upwork{" "}
+                        <ArrowUpRight className="h-3.5 w-3.5" />
                       </a>
                     </li>
                   )}

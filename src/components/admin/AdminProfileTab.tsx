@@ -477,7 +477,8 @@ export function AdminProfileTab({
             </h3>
             <p className="text-xs text-[var(--ink-slate)]">
               Turn any social account ON or OFF site-wide (e.g. hide LinkedIn if you don&apos;t use
-              it) and configure your WhatsApp &amp; Telegram floating popup button.
+              it), configure your WhatsApp &amp; Telegram floating popup button, and add your
+              Upwork profile so clients can hire you there.
             </p>
           </div>
           <label className="inline-flex items-center gap-2 rounded-full border border-[var(--border-mineral)] bg-[var(--bg-alabaster)] px-4 py-2 text-xs font-bold cursor-pointer">
@@ -583,6 +584,32 @@ export function AdminProfileTab({
               disabled={site.showLinkedin === false}
               className="w-full rounded-xl border border-[var(--border-mineral)] bg-white px-3.5 py-2.5 text-xs disabled:opacity-50"
             />
+          </div>
+
+          {/* Upwork — Hire Me */}
+          <div className="rounded-2xl border border-[#14A800]/30 bg-[#F4FBF2] p-4 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-bold text-[#14A800]">Upwork — Hire Me</span>
+              <label className="inline-flex items-center gap-1.5 text-[11px] font-bold cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={site.showUpwork !== false}
+                  onChange={(e) => setSite({ showUpwork: e.target.checked })}
+                />
+                {site.showUpwork !== false ? "ON" : "OFF"}
+              </label>
+            </div>
+            <input
+              value={site.upwork || ""}
+              onChange={(e) => setSite({ upwork: e.target.value })}
+              placeholder="https://www.upwork.com/freelancers/~01..."
+              disabled={site.showUpwork === false}
+              className="w-full rounded-xl border border-[var(--border-mineral)] bg-white px-3.5 py-2.5 text-xs disabled:opacity-50"
+            />
+            <p className="text-[10px] text-[var(--ink-muted)]">
+              Paste your full Upwork profile URL. A <strong>Hire me on Upwork</strong> link appears
+              in your footer &amp; contact page so clients can hire you there.
+            </p>
           </div>
         </div>
       </div>

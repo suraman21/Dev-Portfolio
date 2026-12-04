@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import { ArrowUpRight, Check, ChevronDown, Clock, Copy, Mail, MapPin, Send } from "lucide-react";
 import { useCms } from "@/components/cms/CmsProvider";
 import { MagneticButton } from "@/components/ui/MagneticButton";
+import { UpworkIcon } from "@/components/ui/UpworkIcon";
 import { resolveActiveSocials } from "@/lib/social-links";
 
 const BUDGET_OPTIONS = [
@@ -21,7 +22,7 @@ function ContactFormInner() {
   const { data } = useCms();
   const { site, services } = data;
   const searchParams = useSearchParams();
-  const { githubUrl, linkedinUrl, whatsappUrl, telegramUrl } = resolveActiveSocials(site);
+  const { githubUrl, linkedinUrl, whatsappUrl, telegramUrl, upworkUrl } = resolveActiveSocials(site);
 
   const activeServices = useMemo(
     () => services.filter((s) => s.active),
@@ -155,12 +156,23 @@ function ContactFormInner() {
                 <span className="font-semibold text-[var(--ink-obsidian)]">{site.location}</span>
               </div>
 
-              {(whatsappUrl || telegramUrl || githubUrl || linkedinUrl) && (
+              {(whatsappUrl || telegramUrl || githubUrl || linkedinUrl || upworkUrl) && (
                 <div className="border-t border-[var(--border-mineral)] pt-3 space-y-2.5">
                   <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)]">
                     Direct Channels
                   </div>
                   <div className="flex flex-wrap gap-2">
+                    {upworkUrl && (
+                      <a
+                        href={upworkUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-[#14A800]/40 bg-[#F4FBF2] px-3.5 py-1.5 text-xs font-semibold text-[#14A800] hover:border-[#14A800]"
+                      >
+                        <UpworkIcon className="h-3.5 w-3.5" /> Hire me on Upwork{" "}
+                        <ArrowUpRight className="h-3.5 w-3.5" />
+                      </a>
+                    )}
                     {whatsappUrl && (
                       <a
                         href={whatsappUrl}
