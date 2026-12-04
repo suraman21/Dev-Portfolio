@@ -297,6 +297,129 @@ body {
   animation: pulse-soft 2.4s ease-in-out infinite;
 }
 
+/* ==========================================================================
+   Cinematic Preloader — futuristic HUD boot sequence (matches the vibe)
+   Continuous decorative motion uses CSS so it auto-honors reduced-motion.
+   ========================================================================== */
+@keyframes pl-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes pl-spin-rev {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+@keyframes pl-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.05);
+  }
+}
+@keyframes pl-shimmer {
+  0% {
+    transform: translateX(-130%);
+  }
+  100% {
+    transform: translateX(330%);
+  }
+}
+@keyframes pl-scan {
+  0% {
+    transform: translateY(-12vh);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(112vh);
+    opacity: 0;
+  }
+}
+@keyframes pl-grid-pan {
+  0% {
+    background-position: 0 0;
+  }
+  100% {
+    background-position: 0 44px;
+  }
+}
+@keyframes pl-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0.15;
+  }
+}
+@keyframes pl-glow-pulse {
+  0%,
+  100% {
+    opacity: 0.5;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.12);
+  }
+}
+@keyframes pl-bracket {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.pl-spin {
+  animation: pl-spin 7s linear infinite;
+}
+.pl-spin-rev {
+  animation: pl-spin-rev 12s linear infinite;
+}
+.pl-spin-fast {
+  animation: pl-spin 3.4s linear infinite;
+}
+.pl-breathe {
+  animation: pl-breathe 3s ease-in-out infinite;
+}
+.pl-shimmer {
+  animation: pl-shimmer 1.5s ease-in-out infinite;
+}
+.pl-scan {
+  animation: pl-scan 3.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+.pl-blink {
+  animation: pl-blink 1.1s step-end infinite;
+}
+.pl-glow {
+  animation: pl-glow-pulse 4.5s ease-in-out infinite;
+}
+.pl-bracket {
+  animation: pl-bracket 2.6s ease-in-out infinite;
+}
+.pl-grid {
+  background-image:
+    linear-gradient(to right, rgba(15, 23, 26, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 26, 0.05) 1px, transparent 1px);
+  background-size: 44px 44px;
+  -webkit-mask-image: radial-gradient(circle at center, black, transparent 72%);
+  mask-image: radial-gradient(circle at center, black, transparent 72%);
+  animation: pl-grid-pan 5s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
