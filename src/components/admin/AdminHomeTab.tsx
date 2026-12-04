@@ -34,7 +34,7 @@ export function AdminHomeTab({ draft, onUpdate }: AdminHomeTabProps) {
         <div className="flex flex-wrap gap-1.5 rounded-2xl border border-[var(--border-mineral)] bg-white p-1.5">
           {[
             { id: "hero" as const, label: "1. Hero & Stats" },
-            { id: "slides" as const, label: `2. How I Build (${buildSteps.length})` },
+            { id: "slides" as const, label: `2. What I Build (${buildSteps.length})` },
             { id: "reel" as const, label: "3. Selected Work Reel" },
             { id: "cta" as const, label: "4. Testimonials & CTA" },
           ].map((item) => (
@@ -210,7 +210,7 @@ export function AdminHomeTab({ draft, onUpdate }: AdminHomeTabProps) {
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-xs text-[var(--ink-slate)]">
-              Edit every full-screen color-coded chapter in the &ldquo;How I Build&rdquo; sticky deck.
+              Edit every full-screen color-coded chapter in the &ldquo;What I Build&rdquo; sticky deck.
             </p>
             <button
               type="button"

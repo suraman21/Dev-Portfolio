@@ -58,6 +58,20 @@ served to **every visitor instantly**, with no redeploy.
 - Contact-form submissions land in the Admin **Inbox** (stored in Blob).
 - Use **Database → Download JSON Backup** anytime to export your content.
 
+### Public vs. private Blob stores — both work
+
+The app auto-detects your store's access mode, so **either type works**:
+
+- **Public store** — uploaded images are served directly from their public Blob URLs.
+- **Private store** — images are served through a same-origin `/api/media/...`
+  proxy (read server-side with your token), so visitors still see them while the
+  blob itself stays private. CMS content and inbox messages are always read
+  server-side, so they stay private regardless.
+
+If you ever see *"Cannot use public access on a private store"*, make sure you've
+deployed this version (it auto-falls back to private access). You can also force
+the mode with the `BLOB_ACCESS=private` (or `public`) environment variable.
+
 ## 4. Edit your content
 
 Open `/app` (the Admin Panel). Tabs:

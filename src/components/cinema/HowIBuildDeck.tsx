@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CheckCircle2, Compass, Cpu, Sparkles } from "lucide-react";
+import { CheckCircle2, Globe, ShoppingBag, LayoutDashboard } from "lucide-react";
 import type { BuildStep } from "@/types/cms";
 import { useCms } from "@/components/cms/CmsProvider";
 import { resolveSlideTheme } from "@/lib/slide-themes";
@@ -37,9 +37,9 @@ function StepVisual({
           <span
             className={`inline-flex h-12 w-12 items-center justify-center rounded-2xl ${theme.iconBoxClass}`}
           >
-            {step.visualType === "strategy" && <Compass className="h-6 w-6" />}
-            {step.visualType === "engineering" && <Cpu className="h-6 w-6" />}
-            {step.visualType === "craft" && <Sparkles className="h-6 w-6" />}
+            {step.visualType === "strategy" && <Globe className="h-6 w-6" />}
+            {step.visualType === "engineering" && <ShoppingBag className="h-6 w-6" />}
+            {step.visualType === "craft" && <LayoutDashboard className="h-6 w-6" />}
           </span>
           <span
             className={`font-mono text-xs font-bold ${
@@ -74,9 +74,9 @@ function StepVisual({
         {step.visualType === "strategy" && (
           <div className="grid grid-cols-3 gap-2.5 text-center">
             {[
-              { label: "Mobile", spec: "Touch First" },
-              { label: "Laptop", spec: "Fluid Grid" },
-              { label: "4K / TV", spec: "Wide Safe" },
+              { label: "Brand Sites", spec: "Story-first" },
+              { label: "Landing Pages", spec: "Convert" },
+              { label: "Bilingual", spec: "አማርኛ / EN" },
             ].map((item) => (
               <div
                 key={item.label}
@@ -106,41 +106,55 @@ function StepVisual({
         )}
 
         {step.visualType === "engineering" && (
-          <div className="space-y-2.5 rounded-2xl bg-[#19120E] p-5 text-[#FFF7F2]">
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-white/70">Edge API Response</span>
-              <span className="font-mono font-bold text-[#00E5CC]">34 ms</span>
+          <div className="space-y-3 rounded-2xl bg-[#19120E] p-5 text-[#FFF7F2]">
+            <div className="text-xs font-semibold text-white/70">A complete buying journey</div>
+            <div className="flex items-center gap-1.5">
+              {["Browse", "Order", "Pay", "Book / Deliver"].map((stage, i, arr) => (
+                <div key={stage} className="flex flex-1 items-center gap-1.5">
+                  <span className="flex-1 rounded-xl border border-white/15 bg-white/8 px-2 py-2 text-center text-[11px] font-bold text-white">
+                    {stage}
+                  </span>
+                  {i < arr.length - 1 && (
+                    <span className="text-[#FF6B35]" aria-hidden="true">→</span>
+                  )}
+                </div>
+              ))}
             </div>
-            <div className="h-2 w-full overflow-hidden rounded-full bg-white/12">
-              <div className="h-full w-[92%] rounded-full bg-[#00E5CC]" />
-            </div>
-            <div className="flex items-center justify-between text-xs pt-1">
-              <span className="text-white/70">Core Web Vitals</span>
-              <span className="font-mono font-bold text-[#FF6B35]">99 / 100</span>
-            </div>
-            <div className="h-2 w-full overflow-hidden rounded-full bg-white/12">
-              <div className="h-full w-[98%] rounded-full bg-[#FF5A1F]" />
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              {["Telebirr", "CBE Birr", "Cash", "WhatsApp"].map((method) => (
+                <span
+                  key={method}
+                  className="rounded-full bg-[#FF5A1F]/18 px-2.5 py-1 text-[10px] font-bold text-[#FFB088]"
+                >
+                  {method}
+                </span>
+              ))}
             </div>
           </div>
         )}
 
         {step.visualType === "craft" && (
-          <div
-            className={`flex items-center justify-between rounded-2xl border p-5 ${
-              isDarkCard
-                ? "border-white/15 bg-white/8"
-                : "border-[var(--border-mineral)] bg-[#0F171A]"
-            }`}
-          >
-            <div>
-              <div className="text-sm font-bold text-white">Real-Speed Motion System</div>
-              <div className="text-xs text-white/65">
-                Crisp 24fps filmic pacing, zero floaty lag
-              </div>
+          <div className="rounded-2xl border border-white/15 bg-[#0F171A] p-5">
+            <div className="flex items-center justify-between">
+              <div className="text-sm font-bold text-white">Your Admin Panel</div>
+              <span className="rounded-full bg-[#00E5CC] px-3 py-1 font-mono text-[10px] font-bold text-[#0F171A]">
+                ● LIVE
+              </span>
             </div>
-            <span className="rounded-full bg-[#FF5A1F] px-3.5 py-1.5 font-mono text-xs font-bold text-[#0F171A]">
-              24 FPS
-            </span>
+            <div className="mt-3 space-y-2">
+              {["Edit projects & text", "Upload images", "Manage inbox"].map((row) => (
+                <div
+                  key={row}
+                  className="flex items-center justify-between rounded-xl border border-white/12 bg-white/6 px-3 py-2"
+                >
+                  <span className="text-xs font-medium text-white/80">{row}</span>
+                  <CheckCircle2 className="h-4 w-4 text-[#00E5CC]" />
+                </div>
+              ))}
+            </div>
+            <div className="mt-3 text-[11px] font-medium text-white/55">
+              Save → live for every visitor. No code, no redeploy.
+            </div>
           </div>
         )}
       </div>
@@ -254,7 +268,7 @@ export function HowIBuildDeck() {
   return (
     <section
       id="how-i-build"
-      aria-label="How I Build Software and Websites"
+      aria-label="What I Build — Websites, Web Apps & Systems"
       className="relative z-10"
     >
       {/* DESKTOP / LAPTOP: Pure CSS Sticky Full-Screen Color-Coded Slides (Zero Pin Overlap!) */}
@@ -272,7 +286,7 @@ export function HowIBuildDeck() {
           <div className="pointer-events-none absolute left-0 right-0 top-22 z-40 shell">
             <div className="flex items-center justify-between">
               <span className="rounded-full bg-white/90 backdrop-blur-md border border-[var(--border-mineral)] px-4 py-1.5 text-xs font-semibold text-[var(--ink-slate)] shadow-sm">
-                How I Build ·{" "}
+                What I Build ·{" "}
                 <strong className="text-[var(--ink-obsidian)]">
                   {currentFormatted} / {totalFormatted}
                 </strong>
@@ -361,12 +375,12 @@ export function HowIBuildDeck() {
       <div className="lg:hidden border-y border-[var(--border-mineral)] bg-[var(--bg-alabaster)] py-16">
         <div className="shell mb-8">
           <span className="text-xs font-semibold uppercase tracking-wider text-[var(--teal-deep)]">
-            How I Build
+            What I Build
           </span>
           <h2 className="mt-2 text-h2 font-bold text-[var(--ink-obsidian)]">
-            From idea to{" "}
+            From brand sites to{" "}
             <span className="font-editorial italic font-normal text-[var(--orange-lacquer)]">
-              polished product.
+              booking systems & web apps.
             </span>
           </h2>
         </div>

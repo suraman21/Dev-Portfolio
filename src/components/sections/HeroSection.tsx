@@ -179,7 +179,7 @@ export function HeroSection() {
           <span className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border-mineral)] bg-white transition-transform group-hover:translate-y-0.5">
             <ArrowDown className="h-3.5 w-3.5 text-[var(--orange-lacquer)]" />
           </span>
-          <span>{site.heroScrollCue || "Scroll to see how I build"}</span>
+          <span>{site.heroScrollCue || "Scroll to see what I build"}</span>
         </a>
         <span className="hidden md:inline text-xs text-[var(--ink-muted)]">{site.location}</span>
       </div>
