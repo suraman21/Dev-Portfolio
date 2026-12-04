@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowUpRight, Check, Copy, Quote } from "lucide-react";
+import { ArrowUpRight, Check, Copy } from "lucide-react";
 import { useCms } from "@/components/cms/CmsProvider";
 import { MagneticButton } from "@/components/ui/MagneticButton";
+import { TestimonialCard } from "./TestimonialCard";
 
 export function TestimonialsAndContactSection() {
   const { data } = useCms();
@@ -36,33 +37,11 @@ export function TestimonialsAndContactSection() {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {testimonials.map((item, idx) => (
-              <blockquote
+              <TestimonialCard
                 key={item.id || `${item.author}-${idx}`}
-                className="porcelain-card rounded-3xl p-7 flex flex-col justify-between"
-              >
-                <div>
-                  <Quote
-                    className={`h-6 w-6 mb-4 ${
-                      idx % 2 === 1 ? "text-[var(--neon-orange)]" : "text-[var(--neon-teal)]"
-                    }`}
-                  />
-                  <p className="text-[15px] leading-relaxed text-[var(--ink-obsidian)]">
-                    &ldquo;{item.quote}&rdquo;
-                  </p>
-                </div>
-
-                <div className="mt-6 border-t border-[var(--border-mineral)] pt-4">
-                  {item.result && (
-                    <div className="inline-block rounded-full bg-[var(--teal-mist)] px-3 py-1 text-[11px] font-semibold text-[var(--teal-deep)] mb-3">
-                      {item.result}
-                    </div>
-                  )}
-                  <div className="text-sm font-bold text-[var(--ink-obsidian)]">{item.author}</div>
-                  <div className="text-xs text-[var(--ink-slate)]">
-                    {item.role}, {item.company}
-                  </div>
-                </div>
-              </blockquote>
+                item={item}
+                accent={idx % 2 === 1 ? "orange" : "teal"}
+              />
             ))}
           </div>
         </div>

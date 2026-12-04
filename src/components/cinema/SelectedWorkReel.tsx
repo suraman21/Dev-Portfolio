@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Images } from "lucide-react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useCms } from "@/components/cms/CmsProvider";
 import { resolveProjectTheme } from "@/lib/project-theme";
 import { normalizeGalleryItems } from "@/lib/project-gallery";
@@ -10,24 +12,28 @@ import { ProjectMediaFrame } from "@/components/ui/ProjectMediaFrame";
 import { MagneticButton } from "@/components/ui/MagneticButton";
 
 /**
- * NATIVE HORIZONTAL SCROLL-SNAP CAROUSEL ("Selected Work")
+ * PINNED HORIZONTAL SCROLL ("Selected Work") — industry-standard GSAP ScrollTrigger.
  *
- * Identical, buttery-smooth behavior on Mobile, Tablet, Laptop, Desktop & 4K:
- * - A real `overflow-x` scroll container (`.touch-reel`) runs on the browser's
- *   GPU compositor with native momentum — no vertical-scroll hijacking, no
- *   sticky pin, no per-frame transforms, so it never janks or "stacks".
- * - One full-width slide per project + `scroll-snap-type: x mandatory` and
- *   `scroll-snap-stop: always` => ONE swipe / scroll = EXACTLY ONE project.
- * - Prev/next buttons, pagination dots and arrow keys glide one slide at a time.
- * - Normal document flow -> can never overlap the sections above/below.
+ * When the section reaches the top of the viewport it PINS (vertical scroll
+ * "locks"), then continued scrolling glides the card rail horizontally, scrubbed
+ * 1:1 to the native scroll position. Buttery on every device because:
+ * - ScrollTrigger `pin` + `scrub` runs the translate on the GPU compositor.
+ * - LenisBridge already sets `ignoreMobileResize: true` (no address-bar jank) and
+ *   syncs Lenis smooth wheel -> ScrollTrigger.update for comfortable desktop feel.
+ * - Rail-sized cards (several visible) glide continuously — not a discrete slideshow.
+ * - `invalidateOnRefresh` recomputes travel on resize / font load.
+ * Reduced-motion users get a plain native overflow-x rail instead of the pin.
  */
 export function SelectedWorkReel() {
   const { data } = useCms();
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
   const progressBarRef = useRef<HTMLDivElement>(null);
-  const rafRef = useRef<number | null>(null);
+  const stRef = useRef<ScrollTrigger | null>(null);
   const lastIndexRef = useRef(0);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [nativeMode, setNativeMode] = useState(false);
 
   const visibleProjects = useMemo(
     () => data.projects.filter((p) => p.published !== false && p.featured !== false),
@@ -46,66 +52,91 @@ export function SelectedWorkReel() {
       ? resolvedThemes[activeIndex].sectionBg
       : "#EFECE4";
 
-  // Glide exactly one full-width slide at a time (buttons, dots, keys).
+  const setActive = useCallback((idx: number) => {
+    const bounded = Math.max(0, Math.min(totalSlides - 1, idx));
+    if (bounded !== lastIndexRef.current) {
+      lastIndexRef.current = bounded;
+      setActiveIndex(bounded);
+    }
+  }, [totalSlides]);
+
+  // Jump to a card via buttons / dots / arrow keys (works in both modes).
   const goToSlide = useCallback(
     (idx: number) => {
-      const el = scrollRef.current;
-      if (!el) return;
       const bounded = Math.max(0, Math.min(totalSlides - 1, idx));
-      el.scrollTo({ left: bounded * el.clientWidth, behavior: "smooth" });
+      const st = stRef.current;
+      if (st) {
+        const target = st.start + (bounded / Math.max(1, totalSlides - 1)) * (st.end - st.start);
+        window.scrollTo({ top: target, behavior: "smooth" });
+        return;
+      }
+      const viewport = viewportRef.current;
+      const track = trackRef.current;
+      if (viewport && track) {
+        const child = track.children[bounded] as HTMLElement | undefined;
+        if (child) viewport.scrollTo({ left: child.offsetLeft - 24, behavior: "smooth" });
+      }
     },
     [totalSlides]
   );
 
-  // Lightweight, rAF-throttled read of native scroll position (no card re-renders).
-  const syncActive = useCallback(() => {
-    rafRef.current = null;
-    const el = scrollRef.current;
-    if (!el) return;
-    const width = el.clientWidth || 1;
-    const idx = Math.max(0, Math.min(totalSlides - 1, Math.round(el.scrollLeft / width)));
-    if (idx !== lastIndexRef.current) {
-      lastIndexRef.current = idx;
-      setActiveIndex(idx);
-    }
-    const max = Math.max(1, el.scrollWidth - el.clientWidth);
-    const progress = Math.max(0, Math.min(1, el.scrollLeft / max));
-    if (progressBarRef.current) {
-      progressBarRef.current.style.width = `${Math.max(12, progress * 100)}%`;
-    }
-  }, [totalSlides]);
-
   useEffect(() => {
-    const el = scrollRef.current;
-    if (!el) return;
+    gsap.registerPlugin(ScrollTrigger);
+    const section = sectionRef.current;
+    const track = trackRef.current;
+    const viewport = viewportRef.current;
+    if (!section || !track || !viewport) return;
 
-    const onScroll = () => {
-      if (rafRef.current === null) {
-        rafRef.current = window.requestAnimationFrame(syncActive);
-      }
-    };
-    el.addEventListener("scroll", onScroll, { passive: true });
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    // Keep the active slide perfectly framed when the viewport width changes.
-    let lastWidth = el.clientWidth;
-    const onResize = () => {
-      if (el.clientWidth !== lastWidth) {
-        lastWidth = el.clientWidth;
-        el.scrollLeft = lastIndexRef.current * el.clientWidth;
-      }
-    };
-    window.addEventListener("resize", onResize, { passive: true });
+    // Reduced motion: plain native horizontal scroll, no pin / scrub.
+    if (reduced) {
+      setNativeMode(true);
+      const onScroll = () => {
+        const childWidth = (track.children[0] as HTMLElement | undefined)?.offsetWidth || 1;
+        const gap = 24;
+        setActive(Math.round(viewport.scrollLeft / (childWidth + gap)));
+        const max = Math.max(1, viewport.scrollWidth - viewport.clientWidth);
+        if (progressBarRef.current) {
+          progressBarRef.current.style.width = `${Math.max(6, (viewport.scrollLeft / max) * 100)}%`;
+        }
+      };
+      viewport.addEventListener("scroll", onScroll, { passive: true });
+      onScroll();
+      return () => viewport.removeEventListener("scroll", onScroll);
+    }
 
-    syncActive();
+    setNativeMode(false);
+    const distance = () => Math.max(0, track.scrollWidth - section.clientWidth);
+
+    const ctx = gsap.context(() => {
+      const tween = gsap.to(track, {
+        x: () => -distance(),
+        ease: "none",
+        scrollTrigger: {
+          trigger: section,
+          pin: true,
+          scrub: true,
+          start: "top top",
+          end: () => "+=" + distance(),
+          invalidateOnRefresh: true,
+          anticipatePin: 1,
+          onUpdate: (self) => {
+            if (progressBarRef.current) {
+              progressBarRef.current.style.width = `${Math.max(6, self.progress * 100)}%`;
+            }
+            setActive(Math.round(self.progress * (totalSlides - 1)));
+          },
+        },
+      });
+      stRef.current = tween.scrollTrigger ?? null;
+    }, section);
+
     return () => {
-      el.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onResize);
-      if (rafRef.current !== null) {
-        window.cancelAnimationFrame(rafRef.current);
-        rafRef.current = null;
-      }
+      stRef.current = null;
+      ctx.revert();
     };
-  }, [syncActive, visibleProjects.length]);
+  }, [totalSlides, setActive]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "ArrowRight") {
@@ -122,9 +153,14 @@ export function SelectedWorkReel() {
 
   return (
     <section
+      ref={sectionRef}
       id="selected-work"
       aria-label="Selected Work Showcase"
-      className="relative z-20 py-16 transition-colors duration-300 sm:py-20 lg:py-24"
+      className={`relative z-20 flex w-full flex-col justify-between overflow-hidden transition-colors duration-300 ${
+        nativeMode
+          ? "py-16 sm:py-20"
+          : "h-[100svh] min-h-[600px] pt-[74px] pb-[78px] md:pt-[92px] md:pb-8 lg:pt-24"
+      }`}
       style={{ backgroundColor: activeSectionBg }}
     >
       {/* Header + Progress + Prev/Next Controls */}
@@ -150,7 +186,7 @@ export function SelectedWorkReel() {
               <div
                 ref={progressBarRef}
                 className="h-full rounded-full bg-gradient-to-r from-[var(--neon-teal)] to-[var(--neon-orange)]"
-                style={{ width: "12%" }}
+                style={{ width: "6%" }}
               />
             </div>
           </div>
@@ -178,167 +214,132 @@ export function SelectedWorkReel() {
         </div>
       </div>
 
-      <div className="shell mt-3">
-        <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--ink-obsidian)]/45 sm:text-[11px]">
-          Swipe or use the arrows — one project at a time
-        </p>
-      </div>
-
-      {/* Native horizontal scroll-snap track (one full-width slide per project) */}
+      {/* Horizontal rail — pinned & scrubbed by vertical scroll (native overflow under reduced motion) */}
       <div
-        ref={scrollRef}
+        ref={viewportRef}
         onKeyDown={handleKeyDown}
         tabIndex={0}
         role="region"
         aria-roledescription="carousel"
-        aria-label="Featured projects — swipe or use arrow keys"
-        className="touch-reel mt-6 w-full py-4 outline-none sm:mt-8"
+        aria-label="Featured projects — scroll to move sideways"
+        className={`my-auto w-full outline-none ${
+          nativeMode ? "touch-reel py-4" : "overflow-hidden"
+        }`}
       >
-        {visibleProjects.map((project, idx) => {
-          const theme = resolvedThemes[idx];
-          return (
-            <div
-              key={project.id || project.slug}
-              role="group"
-              aria-roledescription="slide"
-              aria-label={`${idx + 1} of ${totalSlides}: ${project.title}`}
-              className="flex w-full shrink-0 snap-start snap-always items-center justify-center px-[var(--safe-x)]"
-            >
+        <div
+          ref={trackRef}
+          className="flex flex-nowrap items-stretch gap-4 pl-[var(--safe-x)] pr-[8vw] will-change-transform sm:gap-6 lg:pr-[10vw]"
+        >
+          {visibleProjects.map((project, idx) => {
+            const theme = resolvedThemes[idx];
+            return (
               <article
+                key={project.id || project.slug}
                 style={{
                   background: theme.cardBg,
                   borderColor: theme.cardBorder,
                   boxShadow: theme.cardShadow,
                 }}
-                className="relative flex w-full max-w-[400px] overflow-hidden rounded-[24px] border-2 p-4 sm:max-w-[600px] sm:rounded-[28px] sm:p-6 lg:max-w-[1080px] lg:rounded-[32px] lg:p-9 xl:p-10"
+                className="relative flex w-[82vw] max-w-[380px] shrink-0 flex-col overflow-hidden rounded-[26px] border-2 p-5 sm:w-[400px] sm:max-w-none sm:rounded-[28px] sm:p-6 lg:w-[440px]"
               >
-                {/* Dynamic Per-Project Top Color Bar */}
                 <div
                   aria-hidden="true"
                   className="absolute left-0 right-0 top-0 h-1.5 sm:h-2"
                   style={{ background: theme.topBarGradient }}
                 />
 
-                <div className="flex w-full flex-col gap-3.5 pt-1 sm:gap-5 lg:grid lg:grid-cols-12 lg:items-center lg:gap-8">
-                  {/* Product Image Showcase */}
-                  <div className="relative w-full lg:order-2 lg:col-span-6">
-                    <ProjectMediaFrame
-                      media={project.media}
-                      theme={project.theme}
-                      title={project.title}
-                      liveUrl={project.liveUrl}
-                      compact
-                      priority={idx === 0}
-                    />
-                    {normalizeGalleryItems(project.media.gallery).length > 0 && (
-                      <Link
-                        href={`/work/${project.slug}#visual-showcase`}
-                        className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-[var(--ink-obsidian)]/85 px-2.5 py-1 text-[10px] font-semibold text-[#F7F5F0] shadow-md backdrop-blur-md transition-colors hover:bg-[var(--ink-obsidian)] sm:text-[11px]"
-                      >
-                        <Images className="h-3 w-3 text-[var(--neon-teal)]" />
-                        <span>+{normalizeGalleryItems(project.media.gallery).length} more</span>
-                      </Link>
-                    )}
+                {/* Image */}
+                <div className="relative w-full pt-1">
+                  <ProjectMediaFrame
+                    media={project.media}
+                    theme={project.theme}
+                    title={project.title}
+                    liveUrl={project.liveUrl}
+                    compact
+                    priority={idx === 0}
+                  />
+                  {normalizeGalleryItems(project.media.gallery).length > 0 && (
+                    <Link
+                      href={`/work/${project.slug}#visual-showcase`}
+                      className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-[var(--ink-obsidian)]/85 px-2.5 py-1 text-[10px] font-semibold text-[#F7F5F0] shadow-md backdrop-blur-md transition-colors hover:bg-[var(--ink-obsidian)] sm:text-[11px]"
+                    >
+                      <Images className="h-3 w-3 text-[var(--neon-teal)]" />
+                      <span>+{normalizeGalleryItems(project.media.gallery).length} more</span>
+                    </Link>
+                  )}
+                </div>
+
+                {/* Summary */}
+                <div className="mt-4 flex flex-1 flex-col gap-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className="rounded-full px-3 py-0.5 text-[11px] font-bold"
+                      style={{ backgroundColor: theme.badgeBg, color: theme.badgeText }}
+                    >
+                      {project.category}
+                    </span>
+                    <span
+                      className="truncate text-[11px] font-semibold"
+                      style={{ color: theme.mutedColor }}
+                    >
+                      {project.client} · {project.year}
+                    </span>
                   </div>
 
-                  {/* Plain-English Project Summary */}
-                  <div className="flex flex-col justify-between gap-2.5 sm:gap-4 lg:order-1 lg:col-span-6">
-                    <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-                      <span
-                        className="rounded-full px-2.5 py-0.5 text-[11px] font-bold sm:px-3.5 sm:py-1 sm:text-xs"
-                        style={{ backgroundColor: theme.badgeBg, color: theme.badgeText }}
-                      >
-                        {project.category}
-                      </span>
-                      <span
-                        className="truncate text-[11px] font-semibold sm:text-xs"
-                        style={{ color: theme.mutedColor }}
-                      >
-                        {project.client} · {project.year}
-                      </span>
-                    </div>
+                  <h3
+                    className="text-xl font-bold leading-tight sm:text-2xl"
+                    style={{ color: theme.titleColor }}
+                  >
+                    {project.title}
+                  </h3>
 
-                    <h3
-                      className="text-xl font-bold leading-tight sm:text-2xl lg:text-h2"
-                      style={{ color: theme.titleColor }}
-                    >
-                      {project.title}
-                    </h3>
+                  <p
+                    className="line-clamp-2 text-xs leading-relaxed sm:text-sm"
+                    style={{ color: theme.bodyColor }}
+                  >
+                    {project.tagline}
+                  </p>
 
-                    <p
-                      className="line-clamp-2 max-w-[44ch] text-xs leading-relaxed sm:text-sm lg:line-clamp-none lg:text-body"
-                      style={{ color: theme.bodyColor }}
-                    >
-                      {project.tagline}
-                    </p>
-
+                  <div
+                    className="rounded-2xl border px-4 py-3"
+                    style={{ backgroundColor: theme.resultBg, borderColor: theme.resultBorder }}
+                  >
                     <div
-                      className="rounded-xl border px-3 py-2 sm:rounded-2xl sm:px-4 sm:py-3"
-                      style={{
-                        backgroundColor: theme.resultBg,
-                        borderColor: theme.resultBorder,
-                      }}
+                      className="text-[10px] font-bold uppercase tracking-wider"
+                      style={{ color: theme.resultLabelColor }}
                     >
-                      <div
-                        className="text-[10px] font-bold uppercase tracking-wider sm:text-[11px]"
-                        style={{ color: theme.resultLabelColor }}
-                      >
-                        Key Result
-                      </div>
-                      <div
-                        className="mt-0.5 text-xs font-bold leading-snug sm:text-base lg:text-lg"
-                        style={{ color: theme.accentInk }}
-                      >
-                        {project.keyResult}
-                      </div>
+                      Key Result
                     </div>
+                    <div
+                      className="mt-0.5 text-sm font-bold leading-snug sm:text-base"
+                      style={{ color: theme.accentInk }}
+                    >
+                      {project.keyResult}
+                    </div>
+                  </div>
 
-                    <div className="hidden flex-wrap gap-1.5 sm:flex lg:gap-2">
-                      {project.stack.slice(0, 4).map((tech) => (
-                        <span
-                          key={tech}
-                          className="rounded-full border px-3 py-1 text-xs font-semibold"
-                          style={{
-                            backgroundColor: theme.chipBg,
-                            borderColor: theme.chipBorder,
-                            color: theme.chipText,
-                          }}
-                        >
-                          {tech}
-                        </span>
-                      ))}
-                    </div>
-
-                    <div className="pt-0.5">
-                      <Link
-                        href={`/work/${project.slug}`}
-                        style={{ backgroundColor: theme.ctaBg, color: theme.ctaText }}
-                        className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-full px-5 py-2.5 text-xs font-semibold shadow-sm transition-transform hover:scale-[1.02] active:scale-[0.98] sm:min-h-[46px] sm:w-auto sm:text-sm"
-                      >
-                        <span>View Case Study</span>
-                        <ArrowUpRight className="h-4 w-4" />
-                      </Link>
-                    </div>
+                  <div className="mt-auto pt-1">
+                    <Link
+                      href={`/work/${project.slug}`}
+                      style={{ backgroundColor: theme.ctaBg, color: theme.ctaText }}
+                      className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full px-5 py-2.5 text-xs font-semibold shadow-sm transition-transform hover:scale-[1.02] active:scale-[0.98] sm:text-sm"
+                    >
+                      <span>View Case Study</span>
+                      <ArrowUpRight className="h-4 w-4" />
+                    </Link>
                   </div>
                 </div>
               </article>
-            </div>
-          );
-        })}
+            );
+          })}
 
-        {/* End-Cap Slide Leading to Full Portfolio Index */}
-        <div
-          role="group"
-          aria-roledescription="slide"
-          aria-label={`${totalSlides} of ${totalSlides}: Browse all work`}
-          className="flex w-full shrink-0 snap-start snap-always items-center justify-center px-[var(--safe-x)]"
-        >
-          <div className="flex w-full max-w-[380px] flex-col justify-between gap-6 rounded-[24px] border-2 border-[#00E5CC]/40 bg-[var(--ink-obsidian)] p-6 text-[#F7F5F0] shadow-[0_24px_60px_-20px_rgba(15,23,26,0.45)] sm:max-w-[480px] sm:rounded-[28px] sm:p-8 lg:max-w-[520px] lg:rounded-[32px] lg:p-10">
+          {/* End-Cap Card */}
+          <div className="flex w-[82vw] max-w-[380px] shrink-0 flex-col justify-between gap-6 rounded-[26px] border-2 border-[#00E5CC]/40 bg-[var(--ink-obsidian)] p-6 text-[#F7F5F0] shadow-[0_24px_60px_-20px_rgba(15,23,26,0.45)] sm:w-[400px] sm:max-w-none sm:rounded-[28px] sm:p-8 lg:w-[440px]">
             <div>
               <span className="text-xs font-semibold uppercase tracking-wider text-[var(--neon-teal)]">
                 {data.site.workReelEndEyebrow || "All Projects"}
               </span>
-              <h3 className="mt-3 text-2xl font-bold leading-tight sm:text-3xl lg:text-h2">
+              <h3 className="mt-3 text-2xl font-bold leading-tight sm:text-3xl">
                 {data.site.workReelEndHeadline || "Want to see the full"}{" "}
                 <span className="font-editorial font-normal italic text-[var(--neon-orange)]">
                   {data.site.workReelEndHighlight || "portfolio?"}
@@ -351,11 +352,11 @@ export function SelectedWorkReel() {
             </div>
 
             <div className="space-y-3">
-              <MagneticButton href="/work" variant="primary" className="w-full sm:w-auto">
+              <MagneticButton href="/work" variant="primary" className="w-full">
                 {data.site.workReelEndCta || "Browse All Work"} <ArrowRight className="h-4 w-4" />
               </MagneticButton>
               <div className="text-[11px] text-white/55 sm:text-xs">
-                {totalSlides} of {totalSlides} · end of selected work
+                Keep scrolling down to continue ↓
               </div>
             </div>
           </div>
@@ -363,7 +364,7 @@ export function SelectedWorkReel() {
       </div>
 
       {/* Bottom Status Bar with Tappable Pagination Dots */}
-      <div className="shell mt-6 flex items-center justify-between gap-3 text-[11px] font-medium text-[var(--ink-obsidian)]/70 sm:mt-8 sm:text-xs">
+      <div className="shell z-20 flex items-center justify-between gap-3 text-[11px] font-medium text-[var(--ink-obsidian)]/70 sm:text-xs">
         <div className="flex items-center gap-1.5">
           {Array.from({ length: totalSlides }).map((_, idx) => (
             <button
