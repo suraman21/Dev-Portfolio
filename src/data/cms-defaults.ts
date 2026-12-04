@@ -77,7 +77,7 @@ export const defaultCmsData: CmsData = {
       "I help businesses turn their brand into fast, reliable websites and memorable web experiences — from storefronts and booking flows to digital menus and interactive catalogs — that feel effortless on every screen.",
     heroPrimaryCta: "View Selected Work",
     heroSecondaryCta: "Start a Conversation",
-    heroScrollCue: "Scroll to see how I build",
+    heroScrollCue: "Scroll to see what I build",
     heroStats: [...siteConfig.heroStats],
 
     // Home Selected Work Reel

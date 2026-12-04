@@ -10,7 +10,7 @@ export default function HomePage() {
       {/* 1. Opening Hero + Signature Interactive 3D Product Stack */}
       <HeroSection />
 
-      {/* 2. Sticky Full-Screen Multi-Slide Story ("How I Build") */}
+      {/* 2. Sticky Full-Screen Multi-Slide Story ("What I Build") */}
       <HowIBuildDeck />
 
       {/* 3. Vertical-to-Horizontal Scroll Showcase ("Selected Work") */}
