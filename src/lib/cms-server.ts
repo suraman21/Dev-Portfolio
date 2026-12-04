@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
-import { put, list, del } from "@vercel/blob";
+import { put, get, list, del, BlobAccessError } from "@vercel/blob";
 import type { BackendMode, CmsData, ContactMessage, MediaAsset } from "@/types/cms";
 import { defaultCmsData, defaultContactMessages } from "@/data/cms-defaults";
 
@@ -14,6 +14,8 @@ const UPLOAD_DIR = path.join(process.cwd(), "public", "uploads");
 const CMS_BLOB_KEY = "portfolio/cms.json";
 const MSG_BLOB_PREFIX = "portfolio/messages/";
 const UPLOAD_BLOB_PREFIX = "portfolio/uploads/";
+/** Same-origin proxy used to serve private-store uploads to public visitors. */
+export const MEDIA_PROXY_PREFIX = "/api/media/";
 
 interface LocalStore {
   cms: CmsData;
@@ -123,24 +125,88 @@ function writeLocalStore(store: LocalStore): void {
 }
 
 /* ------------------------------------------------------------------ */
-/* Vercel Blob helpers                                                 */
+/* Vercel Blob helpers — works with BOTH public and private stores     */
 /* ------------------------------------------------------------------ */
 
-async function blobReadLatest(prefix: string): Promise<{ url: string; data: unknown } | null> {
-  const { blobs } = await list({ prefix, limit: 1000 });
-  if (!blobs.length) return null;
-  const newest = [...blobs].sort(
-    (a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime()
-  )[0];
-  const res = await fetch(newest.url, { cache: "no-store" });
-  if (!res.ok) return null;
-  return { url: newest.url, data: await res.json() };
+type BlobAccess = "public" | "private";
+let cachedAccess: BlobAccess | null = null;
+
+/** Resolve the store access mode: explicit env override, else auto-detected. */
+function configuredAccess(): BlobAccess {
+  const env = process.env.BLOB_ACCESS?.trim().toLowerCase();
+  if (env === "private") return "private";
+  if (env === "public") return "public";
+  return cachedAccess ?? "public";
+}
+
+/** True when the store rejected the access mode (public-vs-private mismatch). */
+function isAccessMismatch(err: unknown): boolean {
+  if (err instanceof BlobAccessError) return true;
+  const msg = err instanceof Error ? err.message : String(err);
+  return /private store|public store|public access|private access|configured with (private|public) access/i.test(
+    msg
+  );
+}
+
+/**
+ * Run a Blob operation with the resolved access mode. If the store rejects it
+ * (e.g. "Cannot use public access on a private store"), flip the mode, retry,
+ * and remember it — so the same code works on public AND private stores.
+ */
+async function withAccess<T>(fn: (access: BlobAccess) => Promise<T>): Promise<T> {
+  const first = configuredAccess();
+  try {
+    const result = await fn(first);
+    cachedAccess = first;
+    return result;
+  } catch (err) {
+    if (isAccessMismatch(err)) {
+      const other: BlobAccess = first === "public" ? "private" : "public";
+      const result = await fn(other);
+      cachedAccess = other;
+      return result;
+    }
+    throw err;
+  }
+}
+
+interface BlobPutOptions {
+  addRandomSuffix?: boolean;
+  allowOverwrite?: boolean;
+  contentType?: string;
+  cacheControlMaxAge?: number;
+}
+
+function blobPut(pathname: string, body: string | Buffer, opts: BlobPutOptions) {
+  return withAccess((access) =>
+    put(pathname, body, {
+      access,
+      addRandomSuffix: opts.addRandomSuffix ?? false,
+      allowOverwrite: opts.allowOverwrite ?? false,
+      contentType: opts.contentType,
+      cacheControlMaxAge: opts.cacheControlMaxAge,
+    })
+  );
+}
+
+function blobGet(pathname: string) {
+  return withAccess((access) => get(pathname, { access, useCache: false }));
+}
+
+async function blobReadJson<T>(pathname: string): Promise<T | null> {
+  const res = await blobGet(pathname);
+  if (!res || res.statusCode !== 200 || !res.stream) return null;
+  const text = await new Response(res.stream).text();
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    return null;
+  }
 }
 
 async function blobReadCms(): Promise<CmsData | null> {
-  const found = await blobReadLatest(CMS_BLOB_KEY);
-  if (!found?.data) return null;
-  const d = found.data as Partial<CmsData>;
+  const d = await blobReadJson<Partial<CmsData>>(CMS_BLOB_KEY);
+  if (!d) return null;
   return {
     ...structuredClone(defaultCmsData),
     ...d,
@@ -150,32 +216,46 @@ async function blobReadCms(): Promise<CmsData | null> {
 }
 
 async function blobWriteCms(data: CmsData): Promise<void> {
-  await put(CMS_BLOB_KEY, JSON.stringify(data), {
-    access: "public",
+  await blobPut(CMS_BLOB_KEY, JSON.stringify(data), {
     addRandomSuffix: false,
+    allowOverwrite: true,
     contentType: "application/json",
-    cacheControlMaxAge: 0,
+    cacheControlMaxAge: 60,
   });
 }
 
 async function blobReadMessages(): Promise<ContactMessage[]> {
-  const found = await blobReadLatest(MSG_BLOB_PREFIX);
-  if (!found?.data) return structuredClone(defaultContactMessages);
-  const arr = (found.data as { messages?: ContactMessage[] })?.messages;
-  return Array.isArray(arr) ? arr : [];
+  const { blobs } = await list({ prefix: MSG_BLOB_PREFIX, limit: 1000 });
+  if (!blobs.length) return structuredClone(defaultContactMessages);
+  const newest = [...blobs].sort(
+    (a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime()
+  )[0];
+  const data = await blobReadJson<{ messages?: ContactMessage[] }>(newest.pathname);
+  return Array.isArray(data?.messages) ? data!.messages! : [];
 }
 
 async function blobWriteMessages(messages: ContactMessage[]): Promise<void> {
   const previous = await list({ prefix: MSG_BLOB_PREFIX, limit: 1000 });
-  await put(`${MSG_BLOB_PREFIX}inbox.json`, JSON.stringify({ messages }), {
-    access: "public",
+  await blobPut(`${MSG_BLOB_PREFIX}inbox.json`, JSON.stringify({ messages }), {
     addRandomSuffix: true,
     contentType: "application/json",
-    cacheControlMaxAge: 0,
+    cacheControlMaxAge: 60,
   });
-  // Remove superseded snapshots so only the latest inbox remains.
   const oldUrls = previous.blobs.map((b) => b.url);
   if (oldUrls.length) await del(oldUrls).catch(() => null);
+}
+
+/**
+ * Read an uploaded media blob as a stream (used by the /api/media proxy so
+ * private-store images can be displayed to public visitors).
+ */
+export async function readBlobMedia(
+  pathname: string
+): Promise<{ stream: ReadableStream<Uint8Array>; contentType: string } | null> {
+  if (!pathname.startsWith(UPLOAD_BLOB_PREFIX)) return null;
+  const res = await blobGet(pathname);
+  if (!res || res.statusCode !== 200 || !res.stream) return null;
+  return { stream: res.stream, contentType: res.blob.contentType || "application/octet-stream" };
 }
 
 /* ------------------------------------------------------------------ */
@@ -526,17 +606,18 @@ export async function saveUploadedMedia(file: File, alt: string, token?: string)
   const resolvedMime =
     file.type || (ext === "svg" ? "image/svg+xml" : ext === "ico" ? "image/x-icon" : "image/png");
 
-  // Vercel Blob: durable, publicly-served uploads with unguessable URLs.
+  // Vercel Blob: durable uploads. Public stores serve the blob URL directly;
+  // private stores are served through the same-origin /api/media proxy.
   if (blobEnabled()) {
-    const blob = await put(`${UPLOAD_BLOB_PREFIX}${filename}`, buffer, {
-      access: "public",
+    const blob = await blobPut(`${UPLOAD_BLOB_PREFIX}${filename}`, buffer, {
       addRandomSuffix: true,
       contentType: resolvedMime,
     });
+    const isPrivate = configuredAccess() === "private";
     const asset: MediaAsset = {
       id: `media-${crypto.randomBytes(5).toString("hex")}`,
       filename,
-      url: blob.url,
+      url: isPrivate ? `${MEDIA_PROXY_PREFIX}${blob.pathname}` : blob.url,
       alt: alt.trim() || baseName,
       mimeType: resolvedMime,
       sizeBytes: buffer.length,
@@ -583,7 +664,11 @@ export async function deleteMediaAsset(id: string, token?: string): Promise<bool
     const cms = await readCmsData();
     const found = cms.mediaLibrary.find((m) => m.id === id);
     if (!found) return false;
-    if (found.url.startsWith("https://")) await del(found.url).catch(() => null);
+    // Proxy URLs map back to the blob pathname; public URLs delete directly.
+    const target = found.url.startsWith(MEDIA_PROXY_PREFIX)
+      ? found.url.slice(MEDIA_PROXY_PREFIX.length)
+      : found.url;
+    await del(target).catch(() => null);
     cms.mediaLibrary = cms.mediaLibrary.filter((m) => m.id !== id);
     await blobWriteCms(cms);
     return true;
