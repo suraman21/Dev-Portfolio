@@ -203,6 +203,8 @@ export interface SiteSettings {
   showWhatsapp: boolean;
   telegram: string;
   showTelegram: boolean;
+  upwork: string;
+  showUpwork: boolean;
   showFloatingContact: boolean;
 
   // Developer Profile Portrait & Home Profile Spotlight

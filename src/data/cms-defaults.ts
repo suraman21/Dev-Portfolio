@@ -50,6 +50,8 @@ export const defaultCmsData: CmsData = {
     showWhatsapp: true,
     telegram: "@suraaman",
     showTelegram: true,
+    upwork: "",
+    showUpwork: true,
     showFloatingContact: true,
 
     // Developer Portrait & Home Profile Spotlight
