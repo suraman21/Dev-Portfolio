@@ -8,13 +8,13 @@ import React, {
   useLayoutEffect,
   useState,
 } from "react";
-import type { CmsData } from "@/types/cms";
+import type { BackendMode, CmsData } from "@/types/cms";
 import { defaultCmsData } from "@/data/cms-defaults";
 
 declare global {
   interface Window {
     __PORTFOLIO_CMS__?: Partial<CmsData> | null;
-    __PORTFOLIO_BACKEND__?: "php-mysql" | "local-preview";
+    __PORTFOLIO_BACKEND__?: BackendMode;
   }
 }
 
@@ -71,7 +71,7 @@ export function mergeCmsPayload(d?: Partial<CmsData> | null): CmsData {
 
 interface CmsContextValue {
   data: CmsData;
-  backend: "php-mysql" | "local-preview";
+  backend: BackendMode;
   /** True during background fetches */
   loading: boolean;
   /**
@@ -95,7 +95,7 @@ const CmsContext = createContext<CmsContextValue>({
 
 export function CmsProvider({ children }: { children: React.ReactNode }) {
   const [data, setData] = useState<CmsData>(defaultCmsData);
-  const [backend, setBackend] = useState<"php-mysql" | "local-preview">("local-preview");
+  const [backend, setBackend] = useState<BackendMode>("local-preview");
   const [loading, setLoading] = useState(true);
   const [ready, setReady] = useState(false);
 
@@ -120,7 +120,7 @@ export function CmsProvider({ children }: { children: React.ReactNode }) {
           window.__PORTFOLIO_CMS__ = merged;
         }
       }
-      if (json?.backend === "php-mysql" || json?.backend === "local-preview") {
+      if (json?.backend === "php-mysql" || json?.backend === "vercel-blob" || json?.backend === "local-preview") {
         setBackend(json.backend);
       }
     } catch {
@@ -139,6 +139,7 @@ export function CmsProvider({ children }: { children: React.ReactNode }) {
       setData(merged);
       if (
         window.__PORTFOLIO_BACKEND__ === "php-mysql" ||
+        window.__PORTFOLIO_BACKEND__ === "vercel-blob" ||
         window.__PORTFOLIO_BACKEND__ === "local-preview"
       ) {
         setBackend(window.__PORTFOLIO_BACKEND__);

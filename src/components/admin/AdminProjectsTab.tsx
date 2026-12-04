@@ -41,7 +41,13 @@ interface AdminProjectsTabProps {
   onUploadImage: (file: File, alt: string) => Promise<MediaAsset | null>;
 }
 
-const CATEGORIES: ProjectCategory[] = ["SaaS Products", "Web Platforms", "Design Systems"];
+const CATEGORIES: ProjectCategory[] = [
+  "Retail & E-Commerce",
+  "Manufacturing & B2B",
+  "Hospitality & Events",
+  "Real Estate & Design",
+  "Education & Community",
+];
 
 function createEmptyProject(index: number): Project {
   const num = String(index + 1).padStart(2, "0");
@@ -52,14 +58,14 @@ function createEmptyProject(index: number): Project {
     title: "New Product Case Study",
     client: "Client Name",
     year: String(new Date().getFullYear()),
-    role: "Lead Product Engineer",
-    timeline: "4 Months",
-    category: "SaaS Products",
+    role: "Web Design & Development",
+    timeline: "Concept → Launch",
+    category: "Retail & E-Commerce",
     featured: true,
     published: true,
     media: {
-      coverImage: "/images/projects/aether-cloud.png",
-      alt: "New product showcase screenshot",
+      coverImage: "",
+      alt: "New project showcase screenshot",
       fit: "cover",
       focalPoint: "center",
       frameStyle: "default",

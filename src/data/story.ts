@@ -15,10 +15,10 @@ export const buildSteps: BuildStep[] = [
   {
     number: "01",
     label: "Step 01 · Product Clarity",
-    title: "Every great product starts with",
+    title: "Every great website starts with",
     highlight: "clarity.",
     description:
-      "Before writing a single line of code, I simplify complex business goals into clear user journeys. Visitors should understand what your product does and trust it within the first three seconds.",
+      "Before writing a single line of code, I turn a business's goals into clear user journeys. Visitors should understand what you offer and trust it within the first three seconds — in Amharic or English, on any phone.",
     accent: "teal",
     points: [
       "Clear information hierarchy rooted in real UX psychology",
@@ -35,28 +35,28 @@ export const buildSteps: BuildStep[] = [
     title: "Built for real speed and",
     highlight: "reliability.",
     description:
-      "Luxury disappears the moment a site lags or breaks. I engineer clean full-stack architectures — resilient APIs, fast databases, strict TypeScript, and edge caching — so your product stays rock-solid as you scale.",
+      "A beautiful site disappears the moment it lags or breaks. I engineer clean, dependable architectures — fast pages, resilient forms and booking flows, strict TypeScript, and sensible hosting — so your product stays solid as you grow.",
     accent: "orange",
     points: [
       "Sub-second page loads and instant button feedback",
-      "Scalable backend APIs, databases, and clean TypeScript codebases",
+      "Clean codebases, working forms, and admin-editable content",
       "Accessible WCAG 2.2 contrast and keyboard support built in from day one",
     ],
-    statValue: "99.99%",
-    statLabel: "Production reliability standard",
+    statValue: "< 1s",
+    statLabel: "Page-load performance target",
     visualType: "engineering",
   },
   {
     number: "03",
-    label: "Step 03 · Motion & Luxury Polish",
+    label: "Step 03 · Motion & Brand Polish",
     title: "Crafted with movement that feels",
     highlight: "alive.",
     description:
-      "The difference between good software and unforgettable software lives in the details — crisp 24fps pacing, subtle tactile animations, warm lighting, and purposeful interactive 3D that elevates your brand without getting in the way.",
+      "The difference between a good website and an unforgettable one lives in the details — crisp pacing, subtle tactile animation, warm lighting, and purposeful interactive moments that elevate your brand without getting in the way.",
     accent: "cobalt",
     points: [
       "Crisp 24fps real-speed transitions and spring micro-interactions",
-      "Restrained, high-taste visual design that makes your brand look unmistakable",
+      "Restrained, high-taste visual design that makes your brand unmistakable",
       "Purposeful interactive 3D moments that tell a story without slowing the page",
     ],
     statValue: "24 fps",
@@ -73,32 +73,12 @@ export interface Testimonial {
   result: string;
 }
 
-export const testimonials: Testimonial[] = [
-  {
-    quote:
-      "Sura is the rarest kind of engineer: he solves tough backend performance bottlenecks and still cares deeply about every pixel, transition, and customer interaction. Our trial conversions jumped 38% right after launch.",
-    author: "Elena Rostova",
-    role: "VP of Engineering",
-    company: "Aether Systems",
-    result: "64% faster · +38% conversions",
-  },
-  {
-    quote:
-      "When clients move millions of dollars, software has to feel calm and trustworthy. Sura transformed a stressful workflow into the cleanest, fastest financial platform our customers have ever used.",
-    author: "Marcus Lindholm",
-    role: "Co-Founder & CTO",
-    company: "Solstice Financial",
-    result: "$2.4B processed · 84 NPS",
-  },
-  {
-    quote:
-      "Previous web agencies gave us heavy sites that crawled on iPhones. Sura delivered a luxury digital flagship that loads in a second, feels effortless to browse, and grew our online sales by 41%.",
-    author: "Camille Laurent",
-    role: "Chief Digital Officer",
-    company: "Maison Velour",
-    result: "+41% sales · 1.1s load time",
-  },
-];
+/**
+ * Client testimonials are intentionally empty by default — add real, verified
+ * client quotes from the Admin Panel (Testimonials tab) after deployment.
+ * The home section hides itself automatically while this list is empty.
+ */
+export const testimonials: Testimonial[] = [];
 
 export interface ExperienceItem {
   period: string;
@@ -112,51 +92,16 @@ export interface ExperienceItem {
 export const experiences: ExperienceItem[] = [
   {
     period: "2024 — Present",
-    role: "Principal Software Engineer & Web Consultant",
-    company: "Independent · Sura Aman",
-    location: "Addis Ababa · Global Remote",
+    role: "Independent Web Designer & Full-Stack Developer",
+    company: "Freelance · Sura Aman",
+    location: "Addis Ababa, Ethiopia · Remote Worldwide",
     summary:
-      "Partnering with ambitious SaaS teams and luxury brands to architect flagship web applications, redesign complex dashboards, and ship fast full-stack products.",
+      "Designing and building custom websites and web apps for Ethiopian businesses across retail, manufacturing, hospitality, real estate and education — from brand-driven marketing sites to booking flows, digital menus and interactive catalogs.",
     highlights: [
-      "Led Aether Cloud's frontend and live-streaming overhaul (-64% latency, +38% conversions).",
-      "Architected Solstice Treasury's multi-signature banking experience ($2.4B processed).",
-      "Built Maison Velour's luxury e-commerce flagship (+41% online sales lift).",
-    ],
-  },
-  {
-    period: "2022 — 2024",
-    role: "Staff Frontend & Design System Engineer",
-    company: "Kinetix Labs",
-    location: "San Francisco (Remote)",
-    summary:
-      "Owned the multiplayer browser workspace, component design system, and frontend architecture powering 180,000+ monthly active creators.",
-    highlights: [
-      "Engineered real-time multiplayer sync with 24ms median latency.",
-      "Simplified onboarding and workspace controls, lifting first-run completion by 47%.",
-      "Mentored a team of 10 engineers on React performance, TypeScript, and UX polish.",
-    ],
-  },
-  {
-    period: "2020 — 2022",
-    role: "Senior Full-Stack Software Engineer",
-    company: "Meridian Commerce",
-    location: "London (Remote)",
-    summary:
-      "Engineered scalable checkout APIs and shared storefront design systems serving millions of monthly shoppers across 12 international markets.",
-    highlights: [
-      "Cut API checkout response times from 420ms down to 78ms.",
-      "Created an accessible 60+ component UI library adopted across all product squads.",
-    ],
-  },
-  {
-    period: "2018 — 2020",
-    role: "Software Engineer",
-    company: "Nordic Digital Craft",
-    location: "Remote",
-    summary:
-      "Built custom websites, interactive product showcases, and full-stack web applications for growing European startups.",
-    highlights: [
-      "Shipped 18+ production web platforms with crisp typography, responsive layouts, and clean APIs.",
+      "Shipped 14 live client projects including Endrias Film College, Wee Sport Wears, MISESO Interior Design, Antenna PLC and Sirano Hotel.",
+      "Built bilingual (አማርኛ / English) experiences for education, hospitality and community organizations.",
+      "Delivered e-commerce catalogs, reservation systems, a digital hotel menu and an interactive bike configurator.",
+      "Deployed production sites on Vercel and cPanel with editable admin panels for non-technical owners.",
     ],
   },
 ];
@@ -169,33 +114,33 @@ export const skillGroups = [
       "Next.js & React",
       "TypeScript",
       "Tailwind CSS",
-      "Design Systems",
       "Responsive Mobile to 4K",
       "Accessibility (WCAG 2.2)",
+      "Bilingual UI (አማርኛ / English)",
     ],
   },
   {
-    title: "Backend & Cloud Systems",
+    title: "Backend & Web Apps",
     accent: "teal" as const,
     skills: [
-      "Node.js & Go",
-      "PostgreSQL & Redis",
-      "REST & GraphQL APIs",
-      "Real-Time WebSockets",
-      "Performance & Edge Caching",
-      "Security & Passkeys",
+      "Node.js & REST APIs",
+      "PHP & MySQL",
+      "Booking & Order Flows",
+      "CMS & Admin Panels",
+      "Vercel & cPanel Deployment",
+      "Performance & Caching",
     ],
   },
   {
-    title: "Motion & Interactive 3D",
+    title: "Design & Motion",
     accent: "orange" as const,
     skills: [
+      "Brand-Driven UI Design",
       "GSAP Scroll Choreography",
       "Framer Motion Springs",
       "Lenis Smooth Scroll",
       "Three.js & React Three Fiber",
       "Micro-Interactions",
-      "24fps Filmic Pacing & GPU Tuning",
     ],
   },
 ];

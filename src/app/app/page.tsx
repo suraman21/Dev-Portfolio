@@ -4,15 +4,16 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Database, Lock, LogIn } from "lucide-react";
 import { AdminDashboard } from "@/components/admin/AdminDashboard";
+import type { BackendMode } from "@/types/cms";
 
 export default function AdminAppPage() {
   const [checking, setChecking] = useState(true);
   const [authenticated, setAuthenticated] = useState(false);
   const [userEmail, setUserEmail] = useState("admin@sura.dev");
-  const [backend, setBackend] = useState<"php-mysql" | "local-preview">("local-preview");
+  const [backend, setBackend] = useState<BackendMode>("local-preview");
 
-  const [email, setEmail] = useState("admin@sura.dev");
-  const [password, setPassword] = useState("admin1234");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -96,7 +97,7 @@ export default function AdminAppPage() {
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--teal-mist)] px-3 py-1 text-[11px] font-bold text-[var(--teal-deep)]">
                 <Database className="h-3 w-3" />
-                {backend === "php-mysql" ? "PHP + MySQL Live" : "PHP + MySQL Ready"}
+                {backend === "php-mysql" ? "PHP + MySQL Live" : backend === "vercel-blob" ? "Vercel Blob Live" : "Admin Ready"}
               </span>
             </div>
 
@@ -160,12 +161,13 @@ export default function AdminAppPage() {
             </button>
           </form>
 
-          <div className="rounded-2xl border border-[var(--border-mineral)] bg-white/80 p-3.5 text-[11px] text-[var(--ink-slate)]">
-            <strong className="text-[var(--ink-obsidian)]">cPanel Database &amp; Login Config:</strong>{" "}
-            Configure directly in <code className="font-mono font-semibold">app/config.php</code>{" "}
-            (no <code>.env</code> file needed). Preview default:{" "}
-            <span className="font-mono">admin@sura.dev</span> /{" "}
-            <span className="font-mono">admin1234</span>.
+          <div className="rounded-2xl border border-[var(--border-mineral)] bg-white/80 p-3.5 text-[11px] text-[var(--ink-slate)] leading-relaxed">
+            <strong className="text-[var(--ink-obsidian)]">Sign-in credentials:</strong>{" "}
+            Set <code className="font-mono font-semibold">ADMIN_EMAIL</code> and{" "}
+            <code className="font-mono font-semibold">ADMIN_PASSWORD</code> in your hosting
+            environment (Vercel → Settings → Environment Variables). On Vercel, connect a{" "}
+            <code className="font-mono font-semibold">Blob</code> store so your edits persist for
+            every visitor. See <code className="font-mono">docs/VERCEL_DEPLOYMENT_GUIDE.md</code>.
           </div>
         </div>
       </div>

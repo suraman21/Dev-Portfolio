@@ -202,6 +202,7 @@ export function CaseStudyView({ project, nextProject }: CaseStudyViewProps) {
                   media={activeHeroSlide.media}
                   theme={project.theme}
                   title={project.title}
+                  liveUrl={project.liveUrl}
                   priority
                 />
                 <button
@@ -347,6 +348,7 @@ export function CaseStudyView({ project, nextProject }: CaseStudyViewProps) {
                       media={itemMedia}
                       theme={project.theme}
                       title={item.caption || project.title}
+                      liveUrl={project.liveUrl}
                       aspectClass={aspectClass}
                     />
                     <span className="pointer-events-none absolute right-3.5 top-3.5 inline-flex items-center gap-1 rounded-full bg-[var(--ink-obsidian)]/80 px-2.5 py-1 text-[10px] font-semibold text-white opacity-0 backdrop-blur-md transition-opacity duration-200 group-hover/gal:opacity-100">

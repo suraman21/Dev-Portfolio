@@ -2,7 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
-import type { CmsData, ContactMessage, MediaAsset } from "@/types/cms";
+import { put, list, del } from "@vercel/blob";
+import type { BackendMode, CmsData, ContactMessage, MediaAsset } from "@/types/cms";
 import { defaultCmsData, defaultContactMessages } from "@/data/cms-defaults";
 
 export const ADMIN_SESSION_COOKIE = "portfolio_admin_session";
@@ -10,74 +11,176 @@ const DATA_DIR = path.join(process.cwd(), "data");
 const STORE_PATH = path.join(DATA_DIR, "cms-store.json");
 const UPLOAD_DIR = path.join(process.cwd(), "public", "uploads");
 
+const CMS_BLOB_KEY = "portfolio/cms.json";
+const MSG_BLOB_PREFIX = "portfolio/messages/";
+const UPLOAD_BLOB_PREFIX = "portfolio/uploads/";
+
 interface LocalStore {
   cms: CmsData;
   messages: ContactMessage[];
-  sessions: { tokenHash: string; email: string; expiresAt: number }[];
 }
+
+/* ------------------------------------------------------------------ */
+/* Backend mode detection                                              */
+/* ------------------------------------------------------------------ */
 
 export function getPhpApiUrl(): string | null {
   const url = process.env.PHP_API_URL?.trim();
   return url ? url.replace(/\/+$/, "") : null;
 }
 
-export function getBackendMode(): "php-mysql" | "local-preview" {
-  return getPhpApiUrl() ? "php-mysql" : "local-preview";
+export function blobEnabled(): boolean {
+  return Boolean(process.env.BLOB_READ_WRITE_TOKEN?.trim());
 }
 
-function ensureLocalStore(): LocalStore {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-  }
-  if (!fs.existsSync(STORE_PATH)) {
-    const initial: LocalStore = {
-      cms: structuredClone(defaultCmsData),
-      messages: structuredClone(defaultContactMessages),
-      sessions: [],
-    };
-    fs.writeFileSync(STORE_PATH, JSON.stringify(initial, null, 2), "utf8");
-    return initial;
-  }
+export function getBackendMode(): BackendMode {
+  if (getPhpApiUrl()) return "php-mysql";
+  if (blobEnabled()) return "vercel-blob";
+  return "local-preview";
+}
 
+/* ------------------------------------------------------------------ */
+/* Stateless HMAC admin sessions (work on read-only serverless hosts)  */
+/* ------------------------------------------------------------------ */
+
+function sessionSecret(): string {
+  return (
+    process.env.ADMIN_SESSION_SECRET?.trim() ||
+    process.env.ADMIN_PASSWORD?.trim() ||
+    "dev-portfolio-local-session-secret"
+  );
+}
+
+function signSessionToken(email: string, expiresAt: number): string {
+  const payload = `${expiresAt}.${Buffer.from(email, "utf8").toString("base64url")}`;
+  const sig = crypto.createHmac("sha256", sessionSecret()).update(payload).digest("base64url");
+  return `${payload}.${sig}`;
+}
+
+function verifySessionToken(token: string): { email: string } | null {
+  const parts = token.split(".");
+  if (parts.length !== 3) return null;
+  const [exp, emailB64, sig] = parts;
+  const expected = crypto
+    .createHmac("sha256", sessionSecret())
+    .update(`${exp}.${emailB64}`)
+    .digest("base64url");
+  const sigBuf = Buffer.from(sig);
+  const expBuf = Buffer.from(expected);
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) return null;
+  if (!Number.isFinite(Number(exp)) || Number(exp) < Date.now()) return null;
   try {
-    const parsed = JSON.parse(fs.readFileSync(STORE_PATH, "utf8")) as Partial<LocalStore>;
-    return {
-      cms: {
-        ...structuredClone(defaultCmsData),
-        ...(parsed.cms || {}),
-        site: {
-          ...defaultCmsData.site,
-          ...(parsed.cms?.site || {}),
-        },
-        about: {
-          ...defaultCmsData.about,
-          ...(parsed.cms?.about || {}),
-        },
-      },
-      messages: Array.isArray(parsed.messages)
-        ? parsed.messages
-        : structuredClone(defaultContactMessages),
-      sessions: Array.isArray(parsed.sessions) ? parsed.sessions : [],
-    };
+    return { email: Buffer.from(emailB64, "base64url").toString("utf8") };
   } catch {
-    return {
-      cms: structuredClone(defaultCmsData),
-      messages: structuredClone(defaultContactMessages),
-      sessions: [],
-    };
+    return null;
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* Local filesystem store (dev) with in-memory fallback (read-only)    */
+/* ------------------------------------------------------------------ */
+
+let memoryStore: LocalStore | null = null;
+
+function ensureLocalStore(): LocalStore {
+  if (memoryStore) return memoryStore;
+  try {
+    if (fs.existsSync(STORE_PATH)) {
+      const parsed = JSON.parse(fs.readFileSync(STORE_PATH, "utf8")) as Partial<LocalStore>;
+      memoryStore = {
+        cms: {
+          ...structuredClone(defaultCmsData),
+          ...(parsed.cms || {}),
+          site: { ...defaultCmsData.site, ...(parsed.cms?.site || {}) },
+          about: { ...defaultCmsData.about, ...(parsed.cms?.about || {}) },
+        },
+        messages: Array.isArray(parsed.messages)
+          ? parsed.messages
+          : structuredClone(defaultContactMessages),
+      };
+      return memoryStore;
+    }
+  } catch {
+    /* fall through to defaults */
+  }
+  memoryStore = {
+    cms: structuredClone(defaultCmsData),
+    messages: structuredClone(defaultContactMessages),
+  };
+  writeLocalStore(memoryStore);
+  return memoryStore;
 }
 
 function writeLocalStore(store: LocalStore): void {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
+  memoryStore = store;
+  try {
+    if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+    fs.writeFileSync(STORE_PATH, JSON.stringify(store, null, 2), "utf8");
+  } catch {
+    // Read-only filesystem (e.g. Vercel without Blob) — keep changes in memory
+    // for this instance. Connect Vercel Blob for durable, cross-visitor edits.
   }
-  fs.writeFileSync(STORE_PATH, JSON.stringify(store, null, 2), "utf8");
 }
 
-function sha256(input: string): string {
-  return crypto.createHash("sha256").update(input).digest("hex");
+/* ------------------------------------------------------------------ */
+/* Vercel Blob helpers                                                 */
+/* ------------------------------------------------------------------ */
+
+async function blobReadLatest(prefix: string): Promise<{ url: string; data: unknown } | null> {
+  const { blobs } = await list({ prefix, limit: 1000 });
+  if (!blobs.length) return null;
+  const newest = [...blobs].sort(
+    (a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime()
+  )[0];
+  const res = await fetch(newest.url, { cache: "no-store" });
+  if (!res.ok) return null;
+  return { url: newest.url, data: await res.json() };
 }
+
+async function blobReadCms(): Promise<CmsData | null> {
+  const found = await blobReadLatest(CMS_BLOB_KEY);
+  if (!found?.data) return null;
+  const d = found.data as Partial<CmsData>;
+  return {
+    ...structuredClone(defaultCmsData),
+    ...d,
+    site: { ...defaultCmsData.site, ...(d.site || {}) },
+    about: { ...defaultCmsData.about, ...(d.about || {}) },
+  };
+}
+
+async function blobWriteCms(data: CmsData): Promise<void> {
+  await put(CMS_BLOB_KEY, JSON.stringify(data), {
+    access: "public",
+    addRandomSuffix: false,
+    contentType: "application/json",
+    cacheControlMaxAge: 0,
+  });
+}
+
+async function blobReadMessages(): Promise<ContactMessage[]> {
+  const found = await blobReadLatest(MSG_BLOB_PREFIX);
+  if (!found?.data) return structuredClone(defaultContactMessages);
+  const arr = (found.data as { messages?: ContactMessage[] })?.messages;
+  return Array.isArray(arr) ? arr : [];
+}
+
+async function blobWriteMessages(messages: ContactMessage[]): Promise<void> {
+  const previous = await list({ prefix: MSG_BLOB_PREFIX, limit: 1000 });
+  await put(`${MSG_BLOB_PREFIX}inbox.json`, JSON.stringify({ messages }), {
+    access: "public",
+    addRandomSuffix: true,
+    contentType: "application/json",
+    cacheControlMaxAge: 0,
+  });
+  // Remove superseded snapshots so only the latest inbox remains.
+  const oldUrls = previous.blobs.map((b) => b.url);
+  if (oldUrls.length) await del(oldUrls).catch(() => null);
+}
+
+/* ------------------------------------------------------------------ */
+/* Session API                                                         */
+/* ------------------------------------------------------------------ */
 
 export async function getSessionToken(): Promise<string | null> {
   const cookieStore = await cookies();
@@ -107,12 +210,9 @@ export async function verifyAdminSession(): Promise<{
     }
   }
 
-  const store = ensureLocalStore();
-  const tokenHash = sha256(token);
-  const now = Date.now();
-  const valid = store.sessions.find((s) => s.tokenHash === tokenHash && s.expiresAt > now);
-  if (!valid) return { authenticated: false };
-  return { authenticated: true, email: valid.email, token };
+  const session = verifySessionToken(token);
+  if (!session) return { authenticated: false };
+  return { authenticated: true, email: session.email, token };
 }
 
 export async function loginAdmin(email: string, password: string): Promise<{
@@ -143,39 +243,25 @@ export async function loginAdmin(email: string, password: string): Promise<{
     return { ok: false, error: "Invalid email or password." };
   }
 
-  const rawToken = crypto.randomBytes(32).toString("hex");
-  const store = ensureLocalStore();
-  const now = Date.now();
-  store.sessions = store.sessions.filter((s) => s.expiresAt > now);
-  store.sessions.push({
-    tokenHash: sha256(rawToken),
-    email: expectedEmail,
-    expiresAt: now + 7 * 24 * 60 * 60 * 1000,
-  });
-  writeLocalStore(store);
-
-  return { ok: true, token: rawToken, email: expectedEmail };
+  const token = signSessionToken(expectedEmail, Date.now() + 7 * 24 * 60 * 60 * 1000);
+  return { ok: true, token, email: expectedEmail };
 }
 
 export async function logoutAdmin(): Promise<void> {
+  const phpUrl = getPhpApiUrl();
+  if (!phpUrl) return; // stateless sessions: the cookie is cleared by the route
   const token = await getSessionToken();
   if (!token) return;
-
-  const phpUrl = getPhpApiUrl();
-  if (phpUrl) {
-    await fetch(`${phpUrl}/api/admin/logout`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}` },
-      cache: "no-store",
-    }).catch(() => null);
-    return;
-  }
-
-  const store = ensureLocalStore();
-  const tokenHash = sha256(token);
-  store.sessions = store.sessions.filter((s) => s.tokenHash !== tokenHash);
-  writeLocalStore(store);
+  await fetch(`${phpUrl}/api/admin/logout`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+    cache: "no-store",
+  }).catch(() => null);
 }
+
+/* ------------------------------------------------------------------ */
+/* CMS read / write                                                    */
+/* ------------------------------------------------------------------ */
 
 export async function readCmsData(): Promise<CmsData> {
   const phpUrl = getPhpApiUrl();
@@ -197,48 +283,67 @@ export async function readCmsData(): Promise<CmsData> {
       // Fall through cleanly if PHP backend is unreachable during build
     }
   }
+
+  if (blobEnabled()) {
+    try {
+      const fromBlob = await blobReadCms();
+      if (fromBlob) return fromBlob;
+    } catch {
+      // fall through to local/defaults
+    }
+  }
+
   return ensureLocalStore().cms;
 }
 
-export async function saveCmsData(
-  patch: Partial<CmsData>,
-  token?: string
-): Promise<CmsData> {
+export async function saveCmsData(patch: Partial<CmsData>, token?: string): Promise<CmsData> {
   const phpUrl = getPhpApiUrl();
   if (phpUrl && token) {
     const res = await fetch(`${phpUrl}/api/admin/cms`, {
       method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify(patch),
       cache: "no-store",
     });
     const json = await res.json();
-    if (!res.ok) {
-      throw new Error(json.error || "PHP MySQL backend rejected save.");
-    }
+    if (!res.ok) throw new Error(json.error || "PHP MySQL backend rejected save.");
     return json.data;
   }
 
-  const store = ensureLocalStore();
-  store.cms = {
-    ...store.cms,
+  const current = await readCmsData();
+  const next: CmsData = {
+    ...current,
     ...patch,
-    site: patch.site ? { ...store.cms.site, ...patch.site } : store.cms.site,
-    about: patch.about ? { ...store.cms.about, ...patch.about } : store.cms.about,
+    site: patch.site ? { ...current.site, ...patch.site } : current.site,
+    about: patch.about ? { ...current.about, ...patch.about } : current.about,
   };
+
+  if (blobEnabled()) {
+    await blobWriteCms(next);
+    return next;
+  }
+
+  const store = ensureLocalStore();
+  store.cms = next;
   writeLocalStore(store);
-  return store.cms;
+  return next;
 }
 
 export async function resetLocalCms(): Promise<CmsData> {
+  const fresh = structuredClone(defaultCmsData);
+  if (blobEnabled()) {
+    await blobWriteCms(fresh);
+    return fresh;
+  }
   const store = ensureLocalStore();
-  store.cms = structuredClone(defaultCmsData);
+  store.cms = fresh;
   writeLocalStore(store);
-  return store.cms;
+  return fresh;
 }
+
+/* ------------------------------------------------------------------ */
+/* Contact messages                                                    */
+/* ------------------------------------------------------------------ */
 
 export async function createContactSubmission(input: {
   name: string;
@@ -261,7 +366,6 @@ export async function createContactSubmission(input: {
     return json.message;
   }
 
-  const store = ensureLocalStore();
   const msg: ContactMessage = {
     id: `msg-${crypto.randomBytes(6).toString("hex")}`,
     name: input.name.trim(),
@@ -273,6 +377,15 @@ export async function createContactSubmission(input: {
     status: "new",
     createdAt: new Date().toISOString(),
   };
+
+  if (blobEnabled()) {
+    const messages = await blobReadMessages();
+    messages.unshift(msg);
+    await blobWriteMessages(messages);
+    return msg;
+  }
+
+  const store = ensureLocalStore();
   store.messages.unshift(msg);
   writeLocalStore(store);
   return msg;
@@ -289,7 +402,18 @@ export async function listContactMessages(token?: string): Promise<ContactMessag
     if (!res.ok) throw new Error(json.error || "Failed to load messages.");
     return json.messages || [];
   }
+  if (blobEnabled()) return blobReadMessages();
   return ensureLocalStore().messages;
+}
+
+async function persistMessages(messages: ContactMessage[]): Promise<void> {
+  if (blobEnabled()) {
+    await blobWriteMessages(messages);
+    return;
+  }
+  const store = ensureLocalStore();
+  store.messages = messages;
+  writeLocalStore(store);
 }
 
 export async function updateContactMessageStatus(
@@ -301,21 +425,18 @@ export async function updateContactMessageStatus(
   if (phpUrl && token) {
     const res = await fetch(`${phpUrl}/api/admin/messages/${encodeURIComponent(id)}`, {
       method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify({ status }),
       cache: "no-store",
     });
     return res.ok;
   }
 
-  const store = ensureLocalStore();
-  const target = store.messages.find((m) => m.id === id);
+  const messages = await listContactMessages();
+  const target = messages.find((m) => m.id === id);
   if (!target) return false;
   target.status = status;
-  writeLocalStore(store);
+  await persistMessages(messages);
   return true;
 }
 
@@ -330,18 +451,37 @@ export async function deleteContactMessage(id: string, token?: string): Promise<
     return res.ok;
   }
 
-  const store = ensureLocalStore();
-  const before = store.messages.length;
-  store.messages = store.messages.filter((m) => m.id !== id);
-  writeLocalStore(store);
-  return store.messages.length < before;
+  const messages = await listContactMessages();
+  const next = messages.filter((m) => m.id !== id);
+  if (next.length === messages.length) return false;
+  await persistMessages(next);
+  return true;
 }
 
-export async function saveUploadedMedia(
-  file: File,
-  alt: string,
-  token?: string
-): Promise<MediaAsset> {
+/* ------------------------------------------------------------------ */
+/* Media uploads                                                       */
+/* ------------------------------------------------------------------ */
+
+const ALLOWED_IMAGE_TYPES: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/gif": "gif",
+  "image/avif": "avif",
+  "image/svg+xml": "svg",
+  "image/x-icon": "ico",
+  "image/vnd.microsoft.icon": "ico",
+};
+
+function sanitizeSvg(rawSvg: string): string {
+  return rawSvg
+    .replace(/<script[\s\S]*?<\/script>/gi, "")
+    .replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi, "")
+    .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+    .replace(/javascript:/gi, "");
+}
+
+export async function saveUploadedMedia(file: File, alt: string, token?: string): Promise<MediaAsset> {
   const phpUrl = getPhpApiUrl();
   if (phpUrl && token) {
     const form = new FormData();
@@ -358,31 +498,14 @@ export async function saveUploadedMedia(
     return json.asset;
   }
 
-  const allowed: Record<string, string> = {
-    "image/jpeg": "jpg",
-    "image/png": "png",
-    "image/webp": "webp",
-    "image/gif": "gif",
-    "image/avif": "avif",
-    "image/svg+xml": "svg",
-    "image/x-icon": "ico",
-    "image/vnd.microsoft.icon": "ico",
-  };
-  let ext = allowed[file.type];
-  if (!ext && file.name.toLowerCase().endsWith(".ico")) {
-    ext = "ico";
-  } else if (!ext && file.name.toLowerCase().endsWith(".svg")) {
-    ext = "svg";
-  }
+  let ext = ALLOWED_IMAGE_TYPES[file.type];
+  if (!ext && file.name.toLowerCase().endsWith(".ico")) ext = "ico";
+  else if (!ext && file.name.toLowerCase().endsWith(".svg")) ext = "svg";
   if (!ext) {
     throw new Error("Unsupported image format. Upload PNG, SVG, ICO, JPG, WebP, GIF, or AVIF.");
   }
   if (file.size > 8 * 1024 * 1024) {
     throw new Error("Image exceeds 8MB limit.");
-  }
-
-  if (!fs.existsSync(UPLOAD_DIR)) {
-    fs.mkdirSync(UPLOAD_DIR, { recursive: true });
   }
 
   const baseName =
@@ -396,21 +519,38 @@ export async function saveUploadedMedia(
 
   if (ext === "svg") {
     const rawSvg = buffer.toString("utf8");
-    if (!/<svg[\s>]/i.test(rawSvg)) {
-      throw new Error("Invalid SVG file.");
-    }
-    const sanitizedSvg = rawSvg
-      .replace(/<script[\s\S]*?<\/script>/gi, "")
-      .replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi, "")
-      .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
-      .replace(/javascript:/gi, "");
-    buffer = Buffer.from(sanitizedSvg, "utf8");
+    if (!/<svg[\s>]/i.test(rawSvg)) throw new Error("Invalid SVG file.");
+    buffer = Buffer.from(sanitizeSvg(rawSvg), "utf8");
   }
-
-  fs.writeFileSync(path.join(UPLOAD_DIR, filename), buffer);
 
   const resolvedMime =
     file.type || (ext === "svg" ? "image/svg+xml" : ext === "ico" ? "image/x-icon" : "image/png");
+
+  // Vercel Blob: durable, publicly-served uploads with unguessable URLs.
+  if (blobEnabled()) {
+    const blob = await put(`${UPLOAD_BLOB_PREFIX}${filename}`, buffer, {
+      access: "public",
+      addRandomSuffix: true,
+      contentType: resolvedMime,
+    });
+    const asset: MediaAsset = {
+      id: `media-${crypto.randomBytes(5).toString("hex")}`,
+      filename,
+      url: blob.url,
+      alt: alt.trim() || baseName,
+      mimeType: resolvedMime,
+      sizeBytes: buffer.length,
+      createdAt: new Date().toISOString(),
+    };
+    const cms = await readCmsData();
+    cms.mediaLibrary = [asset, ...cms.mediaLibrary];
+    await blobWriteCms(cms);
+    return asset;
+  }
+
+  // Local development: write into /public/uploads.
+  if (!fs.existsSync(UPLOAD_DIR)) fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+  fs.writeFileSync(path.join(UPLOAD_DIR, filename), buffer);
 
   const asset: MediaAsset = {
     id: `media-${crypto.randomBytes(5).toString("hex")}`,
@@ -425,7 +565,6 @@ export async function saveUploadedMedia(
   const store = ensureLocalStore();
   store.cms.mediaLibrary.unshift(asset);
   writeLocalStore(store);
-
   return asset;
 }
 
@@ -440,17 +579,23 @@ export async function deleteMediaAsset(id: string, token?: string): Promise<bool
     return res.ok;
   }
 
+  if (blobEnabled()) {
+    const cms = await readCmsData();
+    const found = cms.mediaLibrary.find((m) => m.id === id);
+    if (!found) return false;
+    if (found.url.startsWith("https://")) await del(found.url).catch(() => null);
+    cms.mediaLibrary = cms.mediaLibrary.filter((m) => m.id !== id);
+    await blobWriteCms(cms);
+    return true;
+  }
+
   const store = ensureLocalStore();
   const found = store.cms.mediaLibrary.find((m) => m.id === id);
   if (!found) return false;
-
   if (found.url.startsWith("/uploads/")) {
     const filePath = path.join(UPLOAD_DIR, path.basename(found.url));
-    if (fs.existsSync(filePath)) {
-      fs.unlinkSync(filePath);
-    }
+    if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
   }
-
   store.cms.mediaLibrary = store.cms.mediaLibrary.filter((m) => m.id !== id);
   writeLocalStore(store);
   return true;

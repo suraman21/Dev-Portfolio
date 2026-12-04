@@ -15,6 +15,8 @@ interface ProjectMediaFrameProps {
   /** Optional aspect ratio class (e.g. "aspect-video", "aspect-[3/4]", or "auto" for natural dimensions) */
   aspectClass?: string;
   className?: string;
+  /** Real deployed URL — shown in the browser chrome bar instead of a placeholder label. */
+  liveUrl?: string;
 }
 
 const FOCAL_CLASSES: Record<ProjectMedia["focalPoint"], string> = {
@@ -149,6 +151,7 @@ export function ProjectMediaFrame({
   priority = false,
   aspectClass = "aspect-[16/10]",
   className = "",
+  liveUrl,
 }: ProjectMediaFrameProps) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const imgFailed = failedSrc === media.coverImage;
@@ -159,7 +162,16 @@ export function ProjectMediaFrame({
   const isAutoAspect = aspectClass === "auto";
   const fitClass = media.fit === "contain" ? "object-contain" : "object-cover";
   const focalClass = FOCAL_CLASSES[media.focalPoint] || "object-center";
-  const slugLabel = `${title.toLowerCase().replace(/\s+/g, "-")}.app`;
+  const slugLabel = (() => {
+    if (liveUrl) {
+      try {
+        return new URL(liveUrl).hostname.replace(/^www\./, "");
+      } catch {
+        /* fall through to title-based label */
+      }
+    }
+    return `${title.toLowerCase().replace(/\s+/g, "-")}.app`;
+  })();
   const viewportAspect = isAutoAspect ? "" : aspectClass;
 
   const imageElement = imgFailed ? (
