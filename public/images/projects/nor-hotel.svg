@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1905" height="910" viewBox="0 0 1905 910" role="img" aria-label="NOR International Hotel digital menu experience">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2A1B10"/>
+      <stop offset="0.55" stop-color="#3A2415"/>
+      <stop offset="1" stop-color="#1C120A"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.78" cy="0.28" r="0.7">
+      <stop offset="0" stop-color="#C46A2B" stop-opacity="0.42"/>
+      <stop offset="1" stop-color="#C46A2B" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#E89B5C"/>
+      <stop offset="1" stop-color="#C46A2B"/>
+    </linearGradient>
+  </defs>
+  <rect width="1905" height="910" fill="url(#bg)"/>
+  <rect width="1905" height="910" fill="url(#glow)"/>
+  <g opacity="0.08" stroke="#E89B5C" stroke-width="1.5" fill="none">
+    <circle cx="1560" cy="200" r="150"/>
+    <circle cx="1560" cy="200" r="110"/>
+    <circle cx="1560" cy="200" r="70"/>
+    <path d="M120 760 h1665"/>
+  </g>
+  <g font-family="Georgia, 'Times New Roman', serif">
+    <text x="120" y="150" fill="#E89B5C" font-size="26" letter-spacing="8">NOR INTERNATIONAL HOTEL</text>
+    <text x="120" y="330" fill="#F6EDE3" font-size="120" font-weight="bold" letter-spacing="4">NOR</text>
+    <text x="120" y="430" fill="#F6EDE3" font-size="56">Digital Menu</text>
+    <text x="120" y="490" fill="#E89B5C" font-size="56" font-style="italic">Experience.</text>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#D8C6B4">
+    <text x="120" y="570" font-size="26">Browse · Search · Save favorites — the whole kitchen in every guest's pocket.</text>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <rect x="120" y="630" width="270" height="64" rx="32" fill="url(#gold)"/>
+    <text x="160" y="670" font-size="24" font-weight="bold" fill="#1C120A">Explore the Menu</text>
+    <rect x="410" y="630" width="220" height="64" rx="32" fill="none" stroke="#E89B5C" stroke-width="2"/>
+    <text x="452" y="670" font-size="24" font-weight="bold" fill="#E89B5C">Your Favorites</text>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#B9A48E" font-size="22" letter-spacing="2">
+    <text x="120" y="800">90+ ITEMS</text>
+    <text x="360" y="800">13 CATEGORIES</text>
+    <text x="660" y="800">LIVE ETB PRICING</text>
+    <text x="1000" y="800">MOBILE-FIRST</text>
+  </g>
+  <g stroke="url(#gold)" stroke-width="3" fill="none" opacity="0.9">
+    <path d="M1500 470 v180 M1470 470 v60 a30 30 0 0 0 60 0 v-60"/>
+    <path d="M1600 470 c-26 0 -40 26 -40 60 c0 26 14 44 30 48 v72 M1600 470 v250"/>
+  </g>
+</svg>
