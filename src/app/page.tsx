@@ -13,7 +13,7 @@ export default function HomePage() {
       {/* 2. Sticky Full-Screen Multi-Slide Story ("What I Build") */}
       <HowIBuildDeck />
 
-      {/* 3. Pinned Horizontal Scroll ("Selected Work") — vertical scroll glides the rail */}
+      {/* 3. Native Horizontal Swipe Carousel ("Selected Work") — one project per swipe */}
       <SelectedWorkReel />
 
       {/* 4. Developer Profile & Portrait Showcase */}
