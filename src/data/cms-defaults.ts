@@ -57,24 +57,24 @@ export const defaultCmsData: CmsData = {
     profileImageAlt: `${siteConfig.name} — ${siteConfig.role}`,
     profileImagePosition: "top",
     profileEyebrow: "Meet the Developer",
-    profileHeadline: "Engineering depth paired with",
+    profileHeadline: "Custom websites with",
     profileHighlight: "taste & clarity.",
     profileBio:
-      "I partner directly with founders, product leaders, and engineering teams to take ambitious SaaS products and flagship websites from concept to crisp, production-hardened reality.",
+      "I partner directly with business owners and teams to take websites and web apps from concept to a crisp, production-ready reality — brand-driven design, clean engineering, and content you can edit yourself.",
     profileHighlights: [
-      "8+ years shipping full-stack SaaS & web platforms",
-      "Direct founder-to-engineer collaboration — zero agency layers",
-      "Obsessed with speed, clean architecture, and luxury UI craft",
+      "14 live client projects across 5 industries in Ethiopia & beyond",
+      "Direct owner-to-developer collaboration — zero agency layers",
+      "Obsessed with speed, clean architecture, and premium UI craft",
     ],
     profilePrimaryCta: "Full Bio & Experience",
     profileSecondaryCta: "Start a Conversation",
     showHomeProfile: true,
 
     // Home Hero
-    heroTitle: "I build fast SaaS products &",
-    heroHighlight: "luxury websites.",
+    heroTitle: "I design & build fast, custom",
+    heroHighlight: "websites & web apps.",
     heroDescription:
-      "I help startups and growing companies turn complex ideas into fast, reliable software and memorable web experiences that feel effortless on every screen.",
+      "I help businesses turn their brand into fast, reliable websites and memorable web experiences — from storefronts and booking flows to digital menus and interactive catalogs — that feel effortless on every screen.",
     heroPrimaryCta: "View Selected Work",
     heroSecondaryCta: "Start a Conversation",
     heroScrollCue: "Scroll to see how I build",
@@ -83,36 +83,36 @@ export const defaultCmsData: CmsData = {
     // Home Selected Work Reel
     workReelEyebrow: "Selected Work",
     workReelHeadline: "Featured",
-    workReelHighlight: "Products",
+    workReelHighlight: "Projects",
     workReelEndEyebrow: "All Projects",
     workReelEndHeadline: "Want to see the full",
     workReelEndHighlight: "portfolio?",
     workReelEndDescription:
-      "Browse every shipped SaaS dashboard, luxury website, and design system with real product imagery and engineering breakdowns.",
+      "Browse every shipped website and web app — retail, manufacturing, hospitality, real estate and education — each with real project imagery and an engineering breakdown.",
     workReelEndCta: "Browse All Work",
 
     // Home Testimonials & Closing CTA
     testimonialsEyebrow: "Client Feedback",
-    testimonialsHeadline: "What teams say after",
-    testimonialsHighlight: "shipping together.",
-    ctaHeadline: "Have a product or role in mind?",
+    testimonialsHeadline: "What clients say after",
+    testimonialsHighlight: "launching together.",
+    ctaHeadline: "Have a website or project in mind?",
     ctaHighlight: "Let's build it right.",
     ctaDescription:
-      "Whether you're hiring a senior engineer or launching a new flagship SaaS or website, I'd love to hear what you're working on.",
+      "Whether you're launching a new business website, a booking flow or a full web app, I'd love to hear what you're working on.",
     ctaButtonLabel: "Start a Conversation",
 
     // Work Page Header
     workPageEyebrow: "Selected Work",
-    workPageHeadline: "Products & websites built for",
-    workPageHighlight: "real impact.",
+    workPageHeadline: "Websites & web apps built for",
+    workPageHighlight: "real businesses.",
     workPageDescription:
-      "A curated collection of SaaS platforms, luxury storefronts, and design systems — each presented with its own real product visuals, adaptive palette, and measurable results.",
+      "A curated collection of live client projects — storefronts, brand sites, booking experiences and web apps — each presented with real project visuals, an adaptive palette, and the story behind the build.",
 
     // Footer
-    footerHeadline: "Building products with",
+    footerHeadline: "Building websites with",
     footerHighlight: "clarity & speed.",
     footerBio:
-      "Designing and engineering fast, reliable SaaS platforms and modern luxury websites for ambitious teams worldwide.",
+      "Designing and engineering fast, reliable websites and web apps for ambitious businesses in Ethiopia and worldwide.",
     footerCtaLabel: "Start a Project",
     footerCopyrightNote: "Crafted with care.",
 
@@ -120,31 +120,31 @@ export const defaultCmsData: CmsData = {
     contactHeadline: "Let's work",
     contactHighlight: "together.",
     contactDescription:
-      "Share a quick overview of your product, service needs, or timeline. I reply personally to every message within 24 hours.",
+      "Share a quick overview of your business, website needs, or timeline. I reply personally to every message within 24 hours.",
     contactReplyNote: "Usually replies within 24 hours",
     contactSubmitLabel: "Send Message",
     contactBudgetOptions: [
       "Not sure yet / Let's discuss",
-      "Under $5,000",
-      "$5,000 – $15,000",
-      "$15,000 – $35,000",
-      "$35,000+",
-      "Full-Time Compensation",
+      "Under 50,000 ETB",
+      "50,000 – 150,000 ETB",
+      "150,000 – 400,000 ETB",
+      "400,000+ ETB",
+      "Ongoing / Retainer",
     ],
   },
   about: {
     eyebrow: "About Me",
-    headline: "Senior engineering rigor with an eye for",
-    highlight: "luxury craft.",
-    bio: "I'm Sura Aman, a Senior Software Engineer and Web Developer with over 8 years of experience building scalable SaaS products and high-converting websites. I enjoy bridging the gap between backend reliability and smooth, intuitive design so products feel great for real people.",
+    headline: "Engineering rigor with an eye for",
+    highlight: "premium craft.",
+    bio: "I'm Sura Aman, a web designer and full-stack developer based in Addis Ababa. I build custom websites and web apps for real businesses — combining brand-driven design, dependable engineering, and content owners can edit themselves. My work spans retail, manufacturing, hospitality, real estate and education.",
     secondaryBio:
-      "Every engagement combines pragmatic architecture, measurable Core Web Vitals performance, and clean editorial polish — whether leading a full-stack product launch or leveling up an existing platform.",
+      "Every project pairs pragmatic architecture with clean editorial polish and measurable performance — whether it's a bilingual admissions platform, a sportswear storefront, a hotel booking experience or an interactive product catalog.",
     primaryCtaLabel: "See Selected Work",
     secondaryCtaLabel: "Get in Touch",
 
     showProfileImage: true,
     profileCardLabel: "Developer Portrait",
-    profileCaption: "Working remotely with ambitious founders and product teams worldwide.",
+    profileCaption: "Working with business owners and teams in Addis Ababa and worldwide.",
     quickOverviewTitle: "Quick Overview",
 
     showServices: true,
@@ -165,52 +165,52 @@ export const defaultCmsData: CmsData = {
   },
   services: [
     {
-      id: "svc-saas",
-      name: "SaaS Product & Dashboard Engineering",
+      id: "svc-business-website",
+      name: "Business & Brand Website",
       shortDescription:
-        "End-to-end full-stack web apps, fast dashboards, APIs, and real-time analytics built for scale.",
-      timeline: "6–12 Weeks",
+        "Custom marketing websites that tell your story, build trust, and turn visitors into customers — mobile-first and bilingual-ready.",
+      timeline: "2–5 Weeks",
       startingPrice: "Custom Scope",
       accent: "teal",
       active: true,
     },
     {
-      id: "svc-website",
-      name: "Luxury Website & Brand Flagship",
+      id: "svc-ecommerce",
+      name: "E-Commerce & Product Catalog",
       shortDescription:
-        "High-converting marketing websites, editorial storytelling, smooth scroll motion, and CMS setup.",
-      timeline: "4–8 Weeks",
-      startingPrice: "Custom Scope",
-      accent: "orange",
-      active: true,
-    },
-    {
-      id: "svc-design-system",
-      name: "Design System & UI Architecture",
-      shortDescription:
-        "Accessible React + Tailwind component libraries, responsive tokens, and multi-device parity.",
+        "Storefronts, product catalogs, WhatsApp/Telegram ordering, and local payment flows built for Ethiopian retail.",
       timeline: "3–6 Weeks",
       startingPrice: "Custom Scope",
-      accent: "teal",
-      active: true,
-    },
-    {
-      id: "svc-role",
-      name: "Full-Time Senior / Staff Engineering Role",
-      shortDescription:
-        "Joining your core engineering team remotely to lead frontend architecture and product craft.",
-      timeline: "Ongoing",
-      startingPrice: "Full-Time",
       accent: "orange",
       active: true,
     },
     {
-      id: "svc-advisory",
-      name: "Technical Advisory & Performance Audit",
+      id: "svc-webapp",
+      name: "Web App & Booking System",
       shortDescription:
-        "Deep performance profiling, UX clarity audit, and actionable engineering roadmap for existing apps.",
-      timeline: "1–2 Weeks",
+        "Reservation flows, digital menus, interactive configurators, and admin-editable web apps tailored to your operation.",
+      timeline: "4–8 Weeks",
+      startingPrice: "Custom Scope",
+      accent: "teal",
+      active: true,
+    },
+    {
+      id: "svc-redesign",
+      name: "Redesign & Performance Upgrade",
+      shortDescription:
+        "Modernize an existing site, fix slow loads, improve mobile experience, and sharpen your brand's digital presence.",
+      timeline: "1–3 Weeks",
       startingPrice: "Fixed Sprint",
+      accent: "orange",
+      active: true,
+    },
+    {
+      id: "svc-care",
+      name: "Hosting, Care & Content Updates",
+      shortDescription:
+        "Vercel/cPanel deployment, an editable admin panel, ongoing content updates, and reliable maintenance.",
+      timeline: "Ongoing",
+      startingPrice: "Retainer",
       accent: "teal",
       active: true,
     },
@@ -218,6 +218,26 @@ export const defaultCmsData: CmsData = {
   projects: projects.map((p, idx) => ({
     ...p,
     id: p.id || `proj-${idx + 1}`,
+    media: {
+      ...p.media,
+      // Ensure every case study shows the full, uncropped live-site capture in
+      // its Visual Showcase (the card cover uses a tighter 16:10 crop).
+      gallery:
+        p.media.gallery && p.media.gallery.length > 0
+          ? p.media.gallery
+          : [
+              {
+                id: `${p.slug}-full`,
+                url: p.media.coverImage,
+                alt: p.media.alt,
+                caption: `${p.title} — live website capture`,
+                size: "full" as const,
+                aspect: "auto" as const,
+                fit: "cover" as const,
+                focalPoint: "top" as const,
+              },
+            ],
+    },
   })),
   buildSteps: buildSteps.map((s, idx) => ({
     ...s,
@@ -244,52 +264,16 @@ export const defaultCmsData: CmsData = {
       mimeType: "image/png",
       createdAt: "2026-11-25T10:00:00.000Z",
     },
-    {
-      id: "media-1",
-      filename: "aether-cloud.png",
-      url: "/images/projects/aether-cloud.png",
-      alt: "Aether Cloud dark-mode analytics dashboard",
-      mimeType: "image/png",
-      createdAt: "2026-11-20T10:00:00.000Z",
-    },
-    {
-      id: "media-2",
-      filename: "solstice-treasury.png",
-      url: "/images/projects/solstice-treasury.png",
-      alt: "Solstice Treasury light-mode fintech banking interface",
-      mimeType: "image/png",
-      createdAt: "2026-11-20T10:05:00.000Z",
-    },
-    {
-      id: "media-3",
-      filename: "velour-maison.png",
-      url: "/images/projects/velour-maison.png",
-      alt: "Maison Velour Parisian ceramic and brass editorial lookbook",
-      mimeType: "image/png",
-      createdAt: "2026-11-20T10:10:00.000Z",
-    },
-    {
-      id: "media-4",
-      filename: "kinetix-workspace.png",
-      url: "/images/projects/kinetix-workspace.png",
-      alt: "Kinetix Studio multiplayer design system canvas",
-      mimeType: "image/png",
-      createdAt: "2026-11-20T10:15:00.000Z",
-    },
+    ...projects.map((p, idx) => ({
+      id: `media-proj-${idx + 1}`,
+      filename: `${p.slug}.webp`,
+      url: p.media.coverImage,
+      alt: p.media.alt,
+      mimeType: p.media.coverImage.endsWith(".svg") ? "image/svg+xml" : "image/webp",
+      createdAt: "2026-11-28T10:00:00.000Z",
+    })),
   ],
 };
 
-export const defaultContactMessages: ContactMessage[] = [
-  {
-    id: "msg-welcome-1",
-    name: "Elena Rostova",
-    email: "elena@aethersystems.io",
-    serviceId: "svc-saas",
-    serviceName: "SaaS Product & Dashboard Engineering",
-    budget: "$25k – $50k",
-    message:
-      "Hi Sura — we're expanding Aether Cloud's observability suite for Q1 and would love to discuss partnering on the new real-time telemetry workspace.",
-    status: "new",
-    createdAt: "2026-11-24T14:30:00.000Z",
-  },
-];
+/** No seeded demo messages — the inbox starts clean and fills from real submissions. */
+export const defaultContactMessages: ContactMessage[] = [];

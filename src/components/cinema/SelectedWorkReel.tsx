@@ -291,6 +291,7 @@ export function SelectedWorkReel() {
                       media={project.media}
                       theme={project.theme}
                       title={project.title}
+                      liveUrl={project.liveUrl}
                       compact
                       priority={idx === 0}
                     />

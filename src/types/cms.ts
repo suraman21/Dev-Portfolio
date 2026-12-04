@@ -5,7 +5,15 @@
  * and JSON responses from `php-backend/public/index.php` and `/api/cms`.
  */
 
-export type ProjectCategory = "SaaS Products" | "Web Platforms" | "Design Systems";
+export type ProjectCategory =
+  | "Retail & E-Commerce"
+  | "Manufacturing & B2B"
+  | "Hospitality & Events"
+  | "Real Estate & Design"
+  | "Education & Community";
+
+/** Where the live CMS content is stored / served from. */
+export type BackendMode = "php-mysql" | "vercel-blob" | "local-preview";
 
 /** How an uploaded product image scales inside its locked responsive frame */
 export type ProjectMediaFit = "cover" | "contain";

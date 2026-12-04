@@ -30,6 +30,7 @@ import {
   UserCircle2,
 } from "lucide-react";
 import type {
+  BackendMode,
   CmsData,
   ContactMessage,
   ContactMessageStatus,
@@ -72,7 +73,7 @@ interface AdminNavGroup {
 
 interface AdminDashboardProps {
   userEmail: string;
-  backend: "php-mysql" | "local-preview";
+  backend: BackendMode;
   onLogout: () => Promise<void>;
 }
 
@@ -158,7 +159,9 @@ export function AdminDashboard({ userEmail, backend, onLogout }: AdminDashboardP
       showToast(
         backend === "php-mysql"
           ? "Saved directly to MySQL via PHP API!"
-          : "All changes saved & live across the website!"
+          : backend === "vercel-blob"
+            ? "Saved to Vercel Blob — live for every visitor!"
+            : "All changes saved & live across the website!"
       );
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Save failed.", "err");
@@ -332,13 +335,13 @@ export function AdminDashboard({ userEmail, backend, onLogout }: AdminDashboardP
                 </h1>
                 <span
                   className={`hidden sm:inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
-                    backend === "php-mysql"
+                    backend !== "local-preview"
                       ? "bg-[var(--teal-mist)] text-[var(--teal-deep)]"
                       : "bg-[var(--orange-halo)] text-[var(--orange-lacquer)]"
                   }`}
                 >
                   <Database className="h-3 w-3" />
-                  {backend === "php-mysql" ? "PHP + MySQL Live" : "PHP + MySQL Ready (Preview)"}
+                  {backend === "php-mysql" ? "PHP + MySQL Live" : backend === "vercel-blob" ? "Vercel Blob Live" : "Local Preview"}
                 </span>
               </div>
               <div className="truncate text-[11px] text-[var(--ink-muted)]">{userEmail}</div>
@@ -1236,14 +1239,30 @@ export function AdminDashboard({ userEmail, backend, onLogout }: AdminDashboardP
                   </div>
                   <span
                     className={`rounded-full px-3.5 py-1.5 text-xs font-bold ${
-                      backend === "php-mysql"
+                      backend !== "local-preview"
                         ? "bg-[var(--teal-mist)] text-[var(--teal-deep)]"
                         : "bg-[var(--orange-halo)] text-[var(--orange-lacquer)]"
                     }`}
                   >
-                    Mode: {backend === "php-mysql" ? "Connected to PHP + MySQL" : "Local Preview Fallback"}
+                    Mode: {backend === "php-mysql" ? "Connected to PHP + MySQL" : backend === "vercel-blob" ? "Vercel Blob (persistent)" : "Local Preview Fallback"}
                   </span>
                 </div>
+
+                {backend === "vercel-blob" && (
+                  <div className="rounded-2xl border border-[var(--teal-deep)]/30 bg-[var(--teal-mist)] p-4 text-xs text-[var(--teal-deep)] leading-relaxed">
+                    <strong>Vercel Blob is connected.</strong> Every save, upload and inbox change is
+                    stored durably in your Blob store and served to all visitors — no redeploy needed.
+                    Manage the store from Vercel → Storage → your Blob store.
+                  </div>
+                )}
+                {backend === "local-preview" && (
+                  <div className="rounded-2xl border border-[var(--orange-lacquer)]/30 bg-[var(--orange-halo)] p-4 text-xs text-[var(--orange-lacquer)] leading-relaxed">
+                    <strong>Local preview mode.</strong> On Vercel, connect a Blob store
+                    (set <code className="font-mono">BLOB_READ_WRITE_TOKEN</code>) so edits persist for
+                    every visitor. Without it, changes are temporary. See{" "}
+                    <code className="font-mono">docs/VERCEL_DEPLOYMENT_GUIDE.md</code>.
+                  </div>
+                )}
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                   <div className="rounded-2xl bg-[var(--bg-alabaster)] p-4 space-y-2">
@@ -1304,7 +1323,7 @@ export function AdminDashboard({ userEmail, backend, onLogout }: AdminDashboardP
                     <Download className="h-4 w-4" />
                     Download JSON Backup
                   </button>
-                  {backend === "local-preview" && (
+                  {backend !== "php-mysql" && (
                     <button
                       type="button"
                       onClick={handleResetDefaults}

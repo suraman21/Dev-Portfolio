@@ -19,7 +19,8 @@ export function TestimonialsAndContactSection() {
   return (
     <section className="bg-[var(--bg-alabaster)] py-20 md:py-28">
       <div className="shell space-y-20">
-        {/* Testimonials (Live from Admin Panel) */}
+        {/* Testimonials (Live from Admin Panel) — hidden until real quotes are added */}
+        {testimonials.length > 0 && (
         <div>
           <div className="max-w-2xl mb-10">
             <span className="text-xs font-semibold uppercase tracking-wider text-[var(--teal-deep)]">
@@ -65,6 +66,7 @@ export function TestimonialsAndContactSection() {
             ))}
           </div>
         </div>
+        )}
 
         {/* Clean, Warm Luxury Closing CTA */}
         <div className="porcelain-card dichroic-ring rounded-[34px] p-8 sm:p-12 md:p-14 sunlit-aura text-center">

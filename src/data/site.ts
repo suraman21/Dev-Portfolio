@@ -1,9 +1,9 @@
 export const siteConfig = {
   name: "Sura Aman",
   monogram: "SA",
-  role: "Senior Software Engineer & Web Developer",
-  location: "Addis Ababa · Working Worldwide",
-  availability: "Available for Senior Roles & Select Projects",
+  role: "Web Designer & Full-Stack Developer",
+  location: "Addis Ababa, Ethiopia · Working Worldwide",
+  availability: "Available for Websites, Web Apps & Select Projects",
   email: "hello@sura.dev",
   github: "https://github.com/suraman21",
   linkedin: "https://linkedin.com",
@@ -14,8 +14,8 @@ export const siteConfig = {
     { label: "Contact", href: "/contact" },
   ],
   heroStats: [
-    { value: "8+ Years", label: "Building Production Software" },
-    { value: "99.99%", label: "Uptime on Mission-Critical Apps" },
-    { value: "40+ Launches", label: "SaaS Products & Luxury Websites" },
+    { value: "14", label: "Live Client Projects" },
+    { value: "5", label: "Industries Served" },
+    { value: "100%", label: "Custom Design & Build" },
   ],
 } as const;

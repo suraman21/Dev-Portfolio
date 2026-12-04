@@ -12,9 +12,11 @@ import { ProjectMediaFrame } from "@/components/ui/ProjectMediaFrame";
 
 const categories: ("All" | ProjectCategory)[] = [
   "All",
-  "SaaS Products",
-  "Web Platforms",
-  "Design Systems",
+  "Retail & E-Commerce",
+  "Manufacturing & B2B",
+  "Hospitality & Events",
+  "Real Estate & Design",
+  "Education & Community",
 ];
 
 export default function WorkPage() {
@@ -98,6 +100,7 @@ export default function WorkPage() {
                         media={project.media}
                         theme={project.theme}
                         title={project.title}
+                        liveUrl={project.liveUrl}
                         priority={idx === 0}
                       />
                       {normalizeGalleryItems(project.media.gallery).length > 0 && (
